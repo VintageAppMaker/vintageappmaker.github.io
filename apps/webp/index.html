@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gemini Canvas - Stopmotion Video Creator</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&family=Nanum+Pen+Script&family=Poor+Story&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- omggif: GIF Decoder Library for Animated GIF Frame Extraction -->
+    <script src="https://cdn.jsdelivr.net/npm/omggif@1.0.10/omggif.min.js"></script>
+    
+    <style>
+        body {
+            font-family: 'Gowun Dodum', sans-serif;
+            background-color: #1a120b;
+            color: #f4eae0;
+        }
+        /* Canvas Responsive Container */
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            height: 0;
+            background-color: #0d0805;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.8);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        .canvas-container.landscape {
+            padding-bottom: 56.25%; /* 16:9 Aspect Ratio */
+        }
+        .canvas-container.portrait {
+            padding-bottom: 177.77%; /* 9:16 Aspect Ratio (YouTube Shorts) */
+            max-width: 420px;
+            margin: 0 auto;
+        }
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+            touch-action: none;
+        }
+        canvas:active {
+            cursor: grabbing;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #261b18;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #4d3732;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #d97706;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-3 md:p-6 select-none">
+
+    <!-- Top Header -->
+    <header class="max-w-7xl mx-auto w-full flex flex-col sm:flex-row items-center justify-between gap-4 mb-4 pb-3 border-b border-[#362723]">
+        <div class="flex items-center space-x-3">
+            <div class="bg-gradient-to-br from-[#d97706] to-[#b45309] p-2.5 rounded-xl shadow-lg">
+                <i class="fa-solid fa-clapperboard text-2xl text-white"></i>
+            </div>
+            <div>
+                <h1 class="text-2xl font-bold tracking-wide text-[#f4eae0] flex items-center gap-2">
+                    Gemini Canvas <span class="text-xs px-2 py-0.5 rounded bg-[#362723] text-[#d97706] font-mono border border-[#4d3732]">v2.5</span>
+                </h1>
+                <p class="text-xs text-[#a8928a]">스톱모션 및 아날로그 애니메이션 에디터</p>
+            </div>
+        </div>
+
+        <!-- Export & Time Controls Header -->
+        <div class="flex items-center space-x-3 bg-[#261b18] p-2 rounded-xl border border-[#362723]">
+            <!-- Export Duration Slider -->
+            <div class="flex items-center space-x-2 px-2 border-r border-[#362723]">
+                <i class="fa-regular fa-clock text-[#d97706] text-xs"></i>
+                <span class="text-xs text-[#a8928a] whitespace-nowrap">재생 시간:</span>
+                <input type="range" id="exportDurationSlider" min="5" max="15" value="5" class="w-20 sm:w-24 h-1 bg-[#362723] rounded-lg appearance-none cursor-pointer accent-[#d97706]">
+                <span id="valExportDuration" class="text-xs font-mono text-[#fbbf24] w-7">5초</span>
+            </div>
+
+            <!-- Export WebM Button -->
+            <button id="btnExportVideo" class="px-3.5 py-1.5 bg-gradient-to-r from-[#d97706] to-[#b45309] hover:from-[#b45309] hover:to-[#92400e] text-white text-xs font-semibold rounded-lg shadow-md transition flex items-center space-x-1.5">
+                <i class="fa-solid fa-file-video text-sm"></i>
+                <span id="btnExportVideoText">WebM 내보내기</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Workspace Wireframe Layout -->
+    <main class="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-5 flex-grow">
+
+        <!-- ① Left Side: PREVIEW & Canvas Area (lg:col-span-7) -->
+        <section class="lg:col-span-7 flex flex-col space-y-3">
+            <div class="bg-[#261b18] p-3 rounded-2xl border border-[#362723] shadow-xl flex-grow flex flex-col">
+                <div class="flex items-center justify-between mb-2 px-1">
+                    <div class="flex items-center space-x-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-[#d97706] animate-pulse"></span>
+                        <h2 class="text-sm font-semibold text-[#f4eae0]">① Preview (실시간 미리보기)</h2>
+                        <span id="recordingBadge" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-red-600 text-white font-mono animate-bounce">
+                            ● <span id="recordingBadgeText">REC 0s</span>
+                        </span>
+                    </div>
+
+                    <!-- Aspect Ratio Switcher (Landscape / Portrait Shorts) -->
+                    <div class="flex items-center bg-[#1a120b] p-1 rounded-lg border border-[#362723] space-x-1">
+                        <button id="ratioLandscape" class="px-2.5 py-1 text-xs rounded-md bg-[#d97706] text-white font-medium transition flex items-center gap-1">
+                            <i class="fa-solid fa-desktop text-[10px]"></i> 16:9 가로
+                        </button>
+                        <button id="ratioPortrait" class="px-2.5 py-1 text-xs rounded-md text-[#a8928a] hover:text-[#f4eae0] font-medium transition flex items-center gap-1">
+                            <i class="fa-solid fa-mobile-screen text-[10px]"></i> 9:16 쇼츠
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Canvas Display Container -->
+                <div class="flex-grow flex items-center justify-center p-1 bg-[#150e0d] rounded-xl border border-[#362723] relative">
+                    <div id="canvasWrapper" class="canvas-container landscape">
+                        <canvas id="previewCanvas" class="z-10"></canvas>
+                    </div>
+                </div>
+
+                <!-- Playback & Timeline Controls Bar -->
+                <div class="mt-3 bg-[#1e1513] p-2.5 rounded-xl border border-[#362723] flex items-center justify-between gap-3 text-xs">
+                    <div class="flex items-center space-x-2">
+                        <button id="btnPlayPause" class="w-8 h-8 rounded-lg bg-[#d97706] hover:bg-[#b45309] text-white flex items-center justify-center transition">
+                            <i id="playIcon" class="fa-solid fa-pause text-xs"></i>
+                        </button>
+                        <div class="flex items-center space-x-1.5 px-2 py-1 bg-[#150e0d] rounded-lg border border-[#362723]">
+                            <span class="text-[#a8928a]">FPS:</span>
+                            <select id="stopmotionFps" class="bg-transparent text-[#f4eae0] focus:outline-none">
+                                <option value="8" class="bg-[#1e1513]">8 FPS</option>
+                                <option value="12" selected class="bg-[#1e1513]">12 FPS</option>
+                                <option value="16" class="bg-[#1e1513]">16 FPS</option>
+                                <option value="24" class="bg-[#1e1513]">24 FPS</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="font-mono text-[#a8928a]" id="fpsCounter">12 FPS</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Side: Controls Section (② Effect, ③ Original Image, ④ Subtitle/Text) (lg:col-span-5) -->
+        <section class="lg:col-span-5 flex flex-col space-y-4">
+
+            <!-- ② Effect (Stopmotion Effects) -->
+            <div class="bg-[#261b18] p-4 rounded-2xl border border-[#362723] shadow-xl space-y-3">
+                <div class="flex items-center justify-between border-b border-[#362723] pb-2">
+                    <h3 class="text-sm font-bold text-[#f4eae0] flex items-center gap-2">
+                        <i class="fa-solid fa-wand-magic-sparkles text-[#d97706]"></i> ② Effect (스톱모션 효과)
+                    </h3>
+                    <button id="btnResetEffects" class="text-[11px] text-[#a8928a] hover:text-[#d97706] transition flex items-center gap-1">
+                        <i class="fa-solid fa-rotate-left"></i> 초기화
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                    <label class="flex items-center space-x-2 p-2 rounded-lg bg-[#1a120b] border border-[#362723] cursor-pointer hover:border-[#4d3732]">
+                        <input type="checkbox" id="effectShake" checked class="accent-[#d97706] rounded">
+                        <span class="text-[#f4eae0]">흔들림 (Shake)</span>
+                    </label>
+                    <label class="flex items-center space-x-2 p-2 rounded-lg bg-[#1a120b] border border-[#362723] cursor-pointer hover:border-[#4d3732]">
+                        <input type="checkbox" id="effectSilentFilm" checked class="accent-[#d97706] rounded">
+                        <span class="text-[#f4eae0]">무성영화 (빗줄기)</span>
+                    </label>
+                    <label class="flex items-center space-x-2 p-2 rounded-lg bg-[#1a120b] border border-[#362723] cursor-pointer hover:border-[#4d3732]">
+                        <input type="checkbox" id="effectUnderwater" class="accent-[#d97706] rounded">
+                        <span class="text-[#f4eae0]">물속 효과 (Wave)</span>
+                    </label>
+                    <label class="flex items-center space-x-2 p-2 rounded-lg bg-[#1a120b] border border-[#362723] cursor-pointer hover:border-[#4d3732]">
+                        <input type="checkbox" id="effectCandle" class="accent-[#d97706] rounded">
+                        <span class="text-[#f4eae0]">촛불 광원 (Light)</span>
+                    </label>
+                </div>
+
+                <!-- Sliders for Intensity & Image Dim -->
+                <div class="space-y-2 pt-1 text-xs">
+                    <div>
+                        <div class="flex justify-between text-[#a8928a] mb-1">
+                            <span>효과 강도</span>
+                            <span id="valIntensity" class="font-mono text-[#d97706]">50%</span>
+                        </div>
+                        <input type="range" id="sliderIntensity" min="10" max="100" value="50" class="w-full h-1 bg-[#1a120b] rounded-lg appearance-none cursor-pointer accent-[#d97706]">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-[#a8928a] mb-1">
+                            <span>원본 이미지 Dim (어둡기)</span>
+                            <span id="valImageDim" class="font-mono text-[#d97706]">0%</span>
+                        </div>
+                        <input type="range" id="sliderImageDim" min="0" max="90" value="0" class="w-full h-1 bg-[#1a120b] rounded-lg appearance-none cursor-pointer accent-[#d97706]">
+                    </div>
+                </div>
+            </div>
+
+            <!-- ③ Original Image Upload & Presets -->
+            <div class="bg-[#261b18] p-4 rounded-2xl border border-[#362723] shadow-xl space-y-3">
+                <h3 class="text-sm font-bold text-[#f4eae0] flex items-center gap-2 border-b border-[#362723] pb-2">
+                    <i class="fa-solid fa-image text-[#d97706]"></i> ③ 원본 이미지 (Image)
+                </h3>
+                <div class="space-y-2 text-xs">
+                    <label class="block w-full p-2.5 text-center bg-[#1a120b] hover:bg-[#2e1f1c] border border-dashed border-[#d97706]/50 rounded-xl cursor-pointer text-[#d97706] font-medium transition">
+                        <i class="fa-solid fa-cloud-arrow-up mr-1.5"></i> 이미지 업로드
+                        <input type="file" id="imageLoader" accept="image/*" class="hidden">
+                    </label>
+                    
+                    <!-- Image Zoom Scale Slider -->
+                    <div class="pt-1">
+                        <div class="flex justify-between text-[#a8928a] mb-1">
+                            <span>이미지 크기 (Zoom Scale / 휠 스크롤 가능)</span>
+                            <span id="valImageScale" class="font-mono text-[#d97706]">100%</span>
+                        </div>
+                        <input type="range" id="sliderImageScale" min="50" max="250" value="100" class="w-full h-1 bg-[#1a120b] rounded-lg appearance-none cursor-pointer accent-[#d97706]">
+                    </div>
+
+                    <div class="flex space-x-2 pt-1">
+                        <button id="btnPreset1" class="flex-1 py-1.5 bg-[#1a120b] hover:bg-[#362723] text-[#a8928a] border border-[#362723] rounded-lg transition">샘플 1</button>
+                        <button id="btnPreset2" class="flex-1 py-1.5 bg-[#1a120b] hover:bg-[#362723] text-[#a8928a] border border-[#362723] rounded-lg transition">샘플 2</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ④ Subtitle Text & Custom Options -->
+            <div class="bg-[#261b18] p-4 rounded-2xl border border-[#362723] shadow-xl space-y-3">
+                <h3 class="text-sm font-bold text-[#f4eae0] flex items-center gap-2 border-b border-[#362723] pb-2">
+                    <i class="fa-solid fa-[#f4eae0] fa-font text-[#d97706]"></i> ④ 자막 및 옵션
+                </h3>
+                
+                <div class="space-y-3 text-xs">
+                    <!-- Textarea -->
+                    <div>
+                        <label class="block text-[#a8928a] mb-1">자막 내용 (Enter 입력 시 줄바꿈)</label>
+                        <textarea id="captionInput" rows="2" class="w-full bg-[#1a120b] border border-[#362723] rounded-xl p-2.5 text-[#f4eae0] focus:outline-none focus:border-[#d97706] resize-none"></textarea>
+                    </div>
+
+                    <!-- Font Style & Position Selector -->
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[#a8928a] mb-1">폰트 스타일</label>
+                            <select id="textStyle" class="w-full bg-[#1a120b] border border-[#362723] rounded-lg p-2 text-[#f4eae0] focus:outline-none focus:border-[#d97706]">
+                                <option value="Gowun Dodum">고운돋움 (기본)</option>
+                                <option value="Poor Story">Poor Story (손글씨)</option>
+                                <option value="Jua">Jua (동글동글)</option>
+                                <option value="Nanum Pen Script">나눔펜 (캘리)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[#a8928a] mb-1">자막 위치</label>
+                            <div class="flex bg-[#1a120b] p-1 rounded-lg border border-[#362723] justify-between">
+                                <button id="posTop" class="px-2.5 py-1 rounded-md text-[#a8928a] hover:text-[#f4eae0] font-medium transition text-[11px]">상단</button>
+                                <button id="posMiddle" class="px-2.5 py-1 rounded-md text-[#a8928a] hover:text-[#f4eae0] font-medium transition text-[11px]">중단</button>
+                                <button id="posBottom" class="px-2.5 py-1 rounded-md bg-[#d97706] text-white font-medium transition text-[11px]">하단</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Typing Effect & Speed Controls -->
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[#a8928a] mb-1">타이핑 애니메이션</label>
+                            <select id="typingEnabled" class="w-full bg-[#1a120b] border border-[#362723] rounded-lg p-2 text-[#f4eae0] focus:outline-none focus:border-[#d97706]">
+                                <option value="true" selected>사용함</option>
+                                <option value="false">사용 안함</option>
+                            </select>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-[#a8928a] mb-1">
+                                <span>타이핑 속도</span>
+                                <span id="valTypingSpeed" class="text-[#d97706]">보통 (60ms)</span>
+                            </div>
+                            <input type="range" id="sliderTypingSpeed" min="20" max="120" value="60" class="w-full h-1 bg-[#1a120b] rounded-lg appearance-none cursor-pointer accent-[#d97706] mt-2">
+                        </div>
+                    </div>
+
+                    <!-- Font Size & Opacity Controls -->
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <div class="flex justify-between text-[#a8928a] mb-1">
+                                <span>폰트 크기</span>
+                                <span id="valFontSize" class="font-mono text-[#d97706]">26px</span>
+                            </div>
+                            <input type="range" id="sliderFontSize" min="14" max="48" value="26" class="w-full h-1 bg-[#1a120b] rounded-lg appearance-none cursor-pointer accent-[#d97706]">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-[#a8928a] mb-1">
+                                <span>자막 배경 투명도</span>
+                                <span id="valOpacity" class="font-mono text-[#d97706]">80%</span>
+                            </div>
+                            <input type="range" id="sliderOpacity" min="0" max="100" value="80" class="w-full h-1 bg-[#1a120b] rounded-lg appearance-none cursor-pointer accent-[#d97706]">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="max-w-7xl mx-auto w-full text-center text-xs text-[#a8928a] mt-4 pt-3 border-t border-[#362723]">
+        Gemini Canvas &copy; 2026 - Interactive Stopmotion Engine with WebM Export
+    </footer>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        // Application State
+        const state = {
+            isPlaying: true,
+            fps: 12,
+            lastFrameTime: 0,
+            frameDuration: 1000 / 12,
+            currentTime: 0,
+            frameCount: 0,
+            measuredFps: 0,
+            fpsLastCalculated: performance.now(),
+            aspectRatio: 'landscape', // 'landscape' (16:9) or 'portrait' (9:16)
+            width: 1280,
+            height: 720,
+            exportDuration: 5,
+            effects: {
+                shake: true,
+                silentFilm: true,
+                underwater: false,
+                candle: false,
+                intensity: 0.5,
+                imageDim: 0
+            },
+            caption: "Gemini Canvas 스톱모션 애니메이션 효과입니다.",
+            captionStyle: "Gowun Dodum",
+            captionFontSize: 26,
+            captionPosition: "bottom",
+            captionOpacity: 0.8,
+            typingEnabled: true,
+            typingSpeed: 60,
+            typingIndex: 0,
+            lastTypingTime: 0,
+            currentImage: null,
+            imageLoaded: false,
+            imageScale: 1.0,
+            imageOffset: { x: 0, y: 0 },
+            isDragging: false,
+            dragStart: { x: 0, y: 0 },
+            isRecording: false,
+            mediaRecorder: null,
+            recordedChunks: []
+        };
+
+        // DOM Elements
+        const canvas = document.getElementById('previewCanvas');
+        const ctx = canvas.getContext('2d');
+        const canvasWrapper = document.getElementById('canvasWrapper');
+        const fpsCounter = document.getElementById('fpsCounter');
+        const btnPlayPause = document.getElementById('btnPlayPause');
+        const playIcon = document.getElementById('playIcon');
+        const stopmotionFpsSelect = document.getElementById('stopmotionFps');
+        const captionInput = document.getElementById('captionInput');
+        const textStyleSelect = document.getElementById('textStyle');
+        const typingEnabledSelect = document.getElementById('typingEnabled');
+        const sliderFontSize = document.getElementById('sliderFontSize');
+        const valFontSize = document.getElementById('valFontSize');
+        const posTop = document.getElementById('posTop');
+        const posMiddle = document.getElementById('posMiddle');
+        const posBottom = document.getElementById('posBottom');
+        const sliderOpacity = document.getElementById('sliderOpacity');
+        const valOpacity = document.getElementById('valOpacity');
+        const sliderTypingSpeed = document.getElementById('sliderTypingSpeed');
+        const valTypingSpeed = document.getElementById('valTypingSpeed');
+        const sliderImageDim = document.getElementById('sliderImageDim');
+        const valImageDim = document.getElementById('valImageDim');
+        const sliderImageScale = document.getElementById('sliderImageScale');
+        const valImageScale = document.getElementById('valImageScale');
+        const effectShake = document.getElementById('effectShake');
+        const effectSilentFilm = document.getElementById('effectSilentFilm');
+        const effectUnderwater = document.getElementById('effectUnderwater');
+        const effectCandle = document.getElementById('effectCandle');
+        const sliderIntensity = document.getElementById('sliderIntensity');
+        const valIntensity = document.getElementById('valIntensity');
+        const btnResetEffects = document.getElementById('btnResetEffects');
+        const imageLoader = document.getElementById('imageLoader');
+        const btnPreset1 = document.getElementById('btnPreset1');
+        const btnPreset2 = document.getElementById('btnPreset2');
+        const btnExportVideo = document.getElementById('btnExportVideo');
+        const btnExportVideoText = document.getElementById('btnExportVideoText');
+        const exportDurationSlider = document.getElementById('exportDurationSlider');
+        const valExportDuration = document.getElementById('valExportDuration');
+        const ratioLandscape = document.getElementById('ratioLandscape');
+        const ratioPortrait = document.getElementById('ratioPortrait');
+        const recordingBadge = document.getElementById('recordingBadge');
+        const recordingBadgeText = document.getElementById('recordingBadgeText');
+
+        // Create Default Sample Images
+        function createSampleImage(text, bgColor, textColor) {
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = 1280;
+            tempCanvas.height = 720;
+            const tCtx = tempCanvas.getContext('2d');
+            
+            tCtx.fillStyle = bgColor;
+            tCtx.fillRect(0, 0, 1280, 720);
+
+            tCtx.fillStyle = textColor;
+            tCtx.font = "bold 60px 'Gowun Dodum', sans-serif";
+            tCtx.textAlign = "center";
+            tCtx.textBaseline = "middle";
+            tCtx.fillText(text, 640, 360);
+
+            const img = new Image();
+            img.src = tempCanvas.toDataURL();
+            return img;
+        }
+
+        const sampleImg1 = createSampleImage("Gemini Canvas Sample 1", "#362723", "#d97706");
+        const sampleImg2 = createSampleImage("Gemini Canvas Sample 2", "#1e1513", "#fbbf24");
+
+        // Set Default Image
+        sampleImg1.onload = () => {
+            if (!state.currentImage) {
+                state.currentImage = sampleImg1;
+                state.imageLoaded = true;
+            }
+        };
+
+        // Aspect Ratio Switcher Helper Function
+        function setAspectRatio(ratio) {
+            state.aspectRatio = ratio;
+            if (ratio === 'landscape') {
+                state.width = 1280;
+                state.height = 720;
+                canvasWrapper.className = "canvas-container landscape";
+                ratioLandscape.className = "px-2.5 py-1 text-xs rounded-md bg-[#d97706] text-white font-medium transition flex items-center gap-1";
+                ratioPortrait.className = "px-2.5 py-1 text-xs rounded-md text-[#a8928a] hover:text-[#f4eae0] font-medium transition flex items-center gap-1";
+            } else {
+                state.width = 720;
+                state.height = 1280;
+                canvasWrapper.className = "canvas-container portrait";
+                ratioPortrait.className = "px-2.5 py-1 text-xs rounded-md bg-[#d97706] text-white font-medium transition flex items-center gap-1";
+                ratioLandscape.className = "px-2.5 py-1 text-xs rounded-md text-[#a8928a] hover:text-[#f4eae0] font-medium transition flex items-center gap-1";
+            }
+            canvas.width = state.width;
+            canvas.height = state.height;
+        }
+
+        // Subtitle Position Handlers
+        function setCaptionPosition(pos) {
+            state.captionPosition = pos;
+            [posTop, posMiddle, posBottom].forEach(btn => {
+                btn.className = "px-2.5 py-1 rounded-md text-[#a8928a] hover:text-[#f4eae0] font-medium transition text-[11px]";
+            });
+            if (pos === 'top') posTop.className = "px-2.5 py-1 rounded-md bg-[#d97706] text-white font-medium transition text-[11px]";
+            if (pos === 'middle') posMiddle.className = "px-2.5 py-1 rounded-md bg-[#d97706] text-white font-medium transition text-[11px]";
+            if (pos === 'bottom') posBottom.className = "px-2.5 py-1 rounded-md bg-[#d97706] text-white font-medium transition text-[11px]";
+        }
+
+        posTop.addEventListener('click', () => setCaptionPosition('top'));
+        posMiddle.addEventListener('click', () => setCaptionPosition('middle'));
+        posBottom.addEventListener('click', () => setCaptionPosition('bottom'));
+
+        captionInput.value = state.caption;
+        captionInput.addEventListener('input', (e) => {
+            state.caption = e.target.value;
+            state.typingIndex = 0;
+            state.lastTypingTime = performance.now();
+        });
+
+        // Image Zoom Scale Slider
+        sliderImageScale.addEventListener('input', (e) => {
+            state.imageScale = parseInt(e.target.value) / 100;
+            valImageScale.innerText = `${e.target.value}%`;
+        });
+
+        // Mouse Wheel Zoom Support on Canvas
+        canvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            let newScale = state.imageScale + (e.deltaY < 0 ? 0.05 : -0.05);
+            newScale = Math.min(Math.max(0.5, newScale), 2.5);
+            state.imageScale = newScale;
+            const pct = Math.round(newScale * 100);
+            sliderImageScale.value = pct;
+            valImageScale.innerText = `${pct}%`;
+        }, { passive: false });
+
+        btnPreset1.addEventListener('click', () => {
+            state.currentImage = sampleImg1;
+            state.imageLoaded = true;
+            state.imageOffset = { x: 0, y: 0 };
+            state.imageScale = 1.0;
+            sliderImageScale.value = 100;
+            valImageScale.innerText = "100%";
+        });
+
+        btnPreset2.addEventListener('click', () => {
+            state.currentImage = sampleImg2;
+            state.imageLoaded = true;
+            state.imageOffset = { x: 0, y: 0 };
+            state.imageScale = 1.0;
+            sliderImageScale.value = 100;
+            valImageScale.innerText = "100%";
+        });
+
+        // Standard Image Upload Handling
+        imageLoader.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                const img = new Image();
+                img.onload = () => {
+                    state.currentImage = img;
+                    state.imageLoaded = true;
+                    state.imageOffset = { x: 0, y: 0 };
+                    state.imageScale = 1.0;
+                    sliderImageScale.value = 100;
+                    valImageScale.innerText = "100%";
+                };
+                img.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        textStyleSelect.addEventListener('change', (e) => {
+            state.captionStyle = e.target.value;
+        });
+
+        typingEnabledSelect.addEventListener('change', (e) => {
+            state.typingEnabled = e.target.value === 'true';
+            state.typingIndex = 0;
+        });
+
+        sliderFontSize.addEventListener('input', (e) => {
+            state.captionFontSize = parseInt(e.target.value);
+            valFontSize.innerText = `${e.target.value}px`;
+        });
+
+        sliderOpacity.addEventListener('input', (e) => {
+            state.captionOpacity = e.target.value / 100;
+            valOpacity.innerText = `${e.target.value}%`;
+        });
+
+        sliderTypingSpeed.addEventListener('input', (e) => {
+            state.typingSpeed = parseInt(e.target.value);
+            let speedText = "보통 (60ms)";
+            if (state.typingSpeed < 40) speedText = `빠름 (${state.typingSpeed}ms)`;
+            else if (state.typingSpeed > 80) speedText = `천천히 (${state.typingSpeed}ms)`;
+            valTypingSpeed.innerText = speedText;
+        });
+
+        sliderImageDim.addEventListener('input', (e) => {
+            state.effects.imageDim = parseInt(e.target.value) / 100;
+            valImageDim.innerText = `${e.target.value}%`;
+        });
+
+        effectShake.addEventListener('change', (e) => state.effects.shake = e.target.checked);
+        effectSilentFilm.addEventListener('change', (e) => state.effects.silentFilm = e.target.checked);
+        effectUnderwater.addEventListener('change', (e) => state.effects.underwater = e.target.checked);
+        effectCandle.addEventListener('change', (e) => state.effects.candle = e.target.checked);
+
+        sliderIntensity.addEventListener('input', (e) => {
+            state.effects.intensity = e.target.value / 100;
+            valIntensity.innerText = `${e.target.value}%`;
+        });
+
+        btnResetEffects.addEventListener('click', () => {
+            effectShake.checked = true;
+            effectSilentFilm.checked = true;
+            effectUnderwater.checked = false;
+            effectCandle.checked = false;
+            sliderIntensity.value = 50;
+            sliderImageDim.value = 0;
+            state.effects = { shake: true, silentFilm: true, underwater: false, candle: false, intensity: 0.5, imageDim: 0 };
+            valIntensity.innerText = "50%";
+            valImageDim.innerText = "0%";
+        });
+
+        stopmotionFpsSelect.addEventListener('change', (e) => {
+            state.fps = parseInt(e.target.value);
+            state.frameDuration = 1000 / state.fps;
+        });
+
+        btnPlayPause.addEventListener('click', () => {
+            state.isPlaying = !state.isPlaying;
+            playIcon.className = state.isPlaying ? "fa-solid fa-pause text-xs" : "fa-solid fa-play text-xs";
+        });
+
+        ratioLandscape.addEventListener('click', () => setAspectRatio('landscape'));
+        ratioPortrait.addEventListener('click', () => setAspectRatio('portrait'));
+
+        exportDurationSlider.addEventListener('input', (e) => {
+            state.exportDuration = parseInt(e.target.value);
+            valExportDuration.innerText = `${e.target.value}초`;
+        });
+
+        // Initialize Canvas Resolution
+        setAspectRatio('landscape');
+
+        // Drag Canvas Image Position
+        function getCanvasPoint(e) {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            const scaleX = state.width / rect.width;
+            const scaleY = state.height / rect.height;
+            return {
+                x: (clientX - rect.left) * scaleX,
+                y: (clientY - rect.top) * scaleY
+            };
+        }
+
+        canvas.addEventListener('mousedown', (e) => {
+            state.isDragging = true;
+            const pt = getCanvasPoint(e);
+            state.dragStart = { x: pt.x - state.imageOffset.x, y: pt.y - state.imageOffset.y };
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (state.isDragging) {
+                const pt = getCanvasPoint(e);
+                state.imageOffset = { x: pt.x - state.dragStart.x, y: pt.y - state.dragStart.y };
+            }
+        });
+
+        window.addEventListener('mouseup', () => state.isDragging = false);
+
+        canvas.addEventListener('touchstart', (e) => {
+            state.isDragging = true;
+            const pt = getCanvasPoint(e);
+            state.dragStart = { x: pt.x - state.imageOffset.x, y: pt.y - state.imageOffset.y };
+        });
+
+        window.addEventListener('touchmove', (e) => {
+            if (state.isDragging) {
+                const pt = getCanvasPoint(e);
+                state.imageOffset = { x: pt.x - state.dragStart.x, y: pt.y - state.dragStart.y };
+            }
+        });
+
+        window.addEventListener('touchend', () => state.isDragging = false);
+
+        // WebM Video Exporting Logic
+        btnExportVideo.addEventListener('click', exportWebMVideo);
+
+        function exportWebMVideo() {
+            if (state.isRecording) return;
+
+            const durationSec = state.exportDuration;
+            state.isRecording = true;
+            state.recordedChunks = [];
+            state.typingIndex = 0;
+            state.lastTypingTime = performance.now();
+
+            recordingBadge.classList.remove('hidden');
+            btnExportVideo.disabled = true;
+            btnExportVideoText.innerText = "녹화 중...";
+
+            const stream = canvas.captureStream(state.fps);
+            let mimeType = 'video/webm;codecs=vp9';
+            if (!MediaRecorder.isTypeSupported(mimeType)) {
+                mimeType = 'video/webm';
+            }
+
+            try {
+                state.mediaRecorder = new MediaRecorder(stream, { mimeType });
+            } catch (err) {
+                state.mediaRecorder = new MediaRecorder(stream);
+            }
+
+            state.mediaRecorder.ondataavailable = (e) => {
+                if (e.data.size > 0) {
+                    state.recordedChunks.push(e.data);
+                }
+            };
+
+            const startTime = Date.now();
+            const timerInterval = setInterval(() => {
+                const elapsedSec = Math.floor((Date.now() - startTime) / 1000);
+                recordingBadgeText.innerText = `REC ${elapsedSec}s / ${durationSec}s`;
+            }, 500);
+
+            state.mediaRecorder.onstop = () => {
+                clearInterval(timerInterval);
+                recordingBadge.classList.add('hidden');
+                btnExportVideo.disabled = false;
+                btnExportVideoText.innerText = "WebM 내보내기";
+                state.isRecording = false;
+
+                const blob = new Blob(state.recordedChunks, { type: 'video/webm' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.style.display = 'none';
+                a.href = url;
+                a.download = `Gemini_Canvas_${state.aspectRatio}_${durationSec}s.webm`;
+                document.body.appendChild(a);
+                a.click();
+                setTimeout(() => {
+                    document.body.removeChild(a);
+                    window.URL.revokeObjectURL(url);
+                }, 100);
+            };
+
+            state.mediaRecorder.start();
+
+            setTimeout(() => {
+                if (state.mediaRecorder && state.mediaRecorder.state !== 'inactive') {
+                    state.mediaRecorder.stop();
+                }
+            }, durationSec * 1000);
+        }
+
+        // Render Loop
+        function render(timestamp) {
+            requestAnimationFrame(render);
+
+            if (!state.lastFrameTime) state.lastFrameTime = timestamp;
+            const elapsed = timestamp - state.lastFrameTime;
+
+            // Stopmotion Frame Rate Throttling
+            if (elapsed >= state.frameDuration && state.isPlaying) {
+                state.lastFrameTime = timestamp - (elapsed % state.frameDuration);
+                state.frameCount++;
+
+                // FPS Counter Update
+                if (timestamp - state.fpsLastCalculated >= 1000) {
+                    state.measuredFps = state.frameCount;
+                    state.frameCount = 0;
+                    state.fpsLastCalculated = timestamp;
+                    fpsCounter.innerText = `${state.measuredFps} FPS`;
+                }
+
+                // Subtitle Typing Logic
+                if (state.typingEnabled && state.caption) {
+                    if (timestamp - state.lastTypingTime > state.typingSpeed) {
+                        if (state.typingIndex < state.caption.length) {
+                            state.typingIndex++;
+                        }
+                        state.lastTypingTime = timestamp;
+                    }
+                } else {
+                    state.typingIndex = state.caption ? state.caption.length : 0;
+                }
+
+                // Draw Scene to Canvas
+                drawScene();
+            }
+        }
+
+        function drawScene() {
+            const w = state.width;
+            const h = state.height;
+
+            ctx.clearRect(0, 0, w, h);
+
+            let offsetX = state.imageOffset.x;
+            let offsetY = state.imageOffset.y;
+
+            if (state.effects.shake) {
+                const intensity = state.effects.intensity * 12;
+                offsetX += (Math.random() - 0.5) * intensity;
+                offsetY += (Math.random() - 0.5) * intensity;
+            }
+
+            // 1. Draw Original Image with Scale Transformation
+            ctx.save();
+            ctx.translate(offsetX, offsetY);
+
+            if (state.effects.underwater) {
+                const wave = Math.sin(performance.now() * 0.003) * (state.effects.intensity * 8);
+                ctx.translate(wave, -wave * 0.5);
+            }
+
+            if (state.imageLoaded && state.currentImage) {
+                const imgW = state.currentImage.width || 1280;
+                const imgH = state.currentImage.height || 720;
+                const baseScale = Math.max(w / imgW, h / imgH);
+                const finalScale = baseScale * state.imageScale;
+                const dw = imgW * finalScale;
+                const dh = imgH * finalScale;
+                const dx = (w - dw) / 2;
+                const dy = (h - dh) / 2;
+
+                ctx.drawImage(state.currentImage, dx, dy, dw, dh);
+            } else {
+                ctx.fillStyle = "#261b18";
+                ctx.fillRect(0, 0, w, h);
+            }
+            ctx.restore();
+
+            // 2. Image Dim Overlay
+            if (state.effects.imageDim > 0) {
+                ctx.fillStyle = `rgba(0, 0, 0, ${state.effects.imageDim})`;
+                ctx.fillRect(0, 0, w, h);
+            }
+
+            // 3. Silent Film Noise Overlay
+            if (state.effects.silentFilm) {
+                ctx.save();
+                const noiseAlpha = state.effects.intensity * 0.15;
+                ctx.fillStyle = `rgba(255, 255, 255, ${Math.random() * noiseAlpha})`;
+
+                for (let i = 0; i < 8; i++) {
+                    const lineX = Math.random() * w;
+                    const lineW = Math.random() * 2 + 1;
+                    ctx.fillRect(lineX, 0, lineW, h);
+                }
+
+                if (Math.random() < 0.2) {
+                    ctx.fillStyle = `rgba(0, 0, 0, ${Math.random() * 0.25})`;
+                    ctx.fillRect(0, 0, w, h);
+                }
+                ctx.restore();
+            }
+
+            // 4. Candle Light Vignette Overlay
+            if (state.effects.candle) {
+                ctx.save();
+                const flicker = (Math.random() - 0.5) * (state.effects.intensity * 0.15);
+                const radius = Math.min(w, h) * (0.6 + flicker);
+                const grad = ctx.createRadialGradient(w / 2, h / 2, radius * 0.3, w / 2, h / 2, radius);
+                grad.addColorStop(0, 'rgba(251, 191, 36, 0.05)');
+                grad.addColorStop(1, 'rgba(0, 0, 0, 0.85)');
+
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, w, h);
+                ctx.restore();
+            }
+
+            // 5. Draw Subtitle Caption
+            drawSubtitle(w, h);
+        }
+
+        // Subtitle Draw Function
+        function drawSubtitle(w, h) {
+            if (!state.caption || state.caption.trim().length === 0) return;
+
+            ctx.save();
+            const fullText = state.caption;
+            const displayText = state.typingEnabled ? fullText.substring(0, state.typingIndex) : fullText;
+
+            const lines = displayText.split('\n');
+            const lineCount = lines.length;
+
+            const fontSize = state.captionFontSize;
+            const lineHeight = fontSize * 1.35;
+            ctx.font = `bold ${fontSize}px "${state.captionStyle}", sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            let maxLineWidth = 0;
+            lines.forEach(line => {
+                const metrics = ctx.measureText(line || ' ');
+                if (metrics.width > maxLineWidth) {
+                    maxLineWidth = metrics.width;
+                }
+            });
+
+            const paddingX = 24;
+            const paddingY = 16;
+            const boxWidth = Math.min(maxLineWidth + paddingX * 2, w * 0.9);
+            const boxHeight = (lineCount * lineHeight) + (paddingY * 2);
+
+            let baseY = h - 60 - (boxHeight / 2);
+            if (state.captionPosition === 'top') {
+                baseY = 60 + (boxHeight / 2);
+            } else if (state.captionPosition === 'middle') {
+                baseY = h / 2;
+            }
+
+            const totalShiftUp = (lineCount - 1) * (lineHeight * 0.5);
+            const boxCenterY = baseY - totalShiftUp;
+
+            ctx.fillStyle = `rgba(21, 14, 13, ${state.captionOpacity})`;
+            const boxX = (w - boxWidth) / 2;
+            const boxY = boxCenterY - (boxHeight / 2);
+            const borderRadius = 12;
+
+            ctx.beginPath();
+            ctx.roundRect(boxX, boxY, boxWidth, boxHeight, borderRadius);
+            ctx.fill();
+
+            ctx.fillStyle = '#f4eae0';
+            const startTextY = boxCenterY - ((lineCount - 1) * lineHeight / 2);
+
+            lines.forEach((line, idx) => {
+                const currentLineY = startTextY + (idx * lineHeight);
+                ctx.fillText(line, w / 2, currentLineY);
+            });
+
+            ctx.restore();
+        }
+
+        // Start render loop on load
+        requestAnimationFrame(render);
+    </script>
+</body>
+</html>
