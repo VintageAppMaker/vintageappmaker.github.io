@@ -635,20 +635,58 @@
 
         window.addEventListener('mouseup', () => state.isDragging = false);
 
+        let pinchStartDistance = 0;
+        let pinchStartScale = state.imageScale;
+
+        function getTouchDistance(touches) {
+            const dx = touches[0].clientX - touches[1].clientX;
+            const dy = touches[0].clientY - touches[1].clientY;
+            return Math.hypot(dx, dy);
+        }
+
+        function updateImageScale(scale) {
+            state.imageScale = Math.min(Math.max(0.5, scale), 2.5);
+            const pct = Math.round(state.imageScale * 100);
+            sliderImageScale.value = pct;
+            valImageScale.innerText = `${pct}%`;
+        }
+
         canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (e.touches.length >= 2) {
+                state.isDragging = false;
+                pinchStartDistance = getTouchDistance(e.touches);
+                pinchStartScale = state.imageScale;
+                return;
+            }
+
             state.isDragging = true;
             const pt = getCanvasPoint(e);
             state.dragStart = { x: pt.x - state.imageOffset.x, y: pt.y - state.imageOffset.y };
-        });
+        }, { passive: false });
 
         window.addEventListener('touchmove', (e) => {
-            if (state.isDragging) {
+            if (e.touches.length >= 2 && pinchStartDistance > 0) {
+                e.preventDefault();
+                const distance = getTouchDistance(e.touches);
+                updateImageScale(pinchStartScale * distance / pinchStartDistance);
+            } else if (e.touches.length === 1 && state.isDragging) {
+                e.preventDefault();
                 const pt = getCanvasPoint(e);
                 state.imageOffset = { x: pt.x - state.dragStart.x, y: pt.y - state.dragStart.y };
             }
-        });
+        }, { passive: false });
 
-        window.addEventListener('touchend', () => state.isDragging = false);
+        window.addEventListener('touchend', (e) => {
+            if (e.touches.length < 2) pinchStartDistance = 0;
+            if (e.touches.length === 0) state.isDragging = false;
+            else if (e.touches.length === 1) {
+                // Continue naturally with a one-finger drag after a pinch.
+                state.isDragging = true;
+                const pt = getCanvasPoint(e);
+                state.dragStart = { x: pt.x - state.imageOffset.x, y: pt.y - state.imageOffset.y };
+            }
+        });
 
         // WebM Video Exporting Logic
         btnExportVideo.addEventListener('click', exportWebMVideo);
