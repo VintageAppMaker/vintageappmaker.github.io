@@ -90,7 +90,7 @@
             <div class="flex items-center space-x-2 px-2 border-r border-[#362723]">
                 <i class="fa-regular fa-clock text-[#d97706] text-xs"></i>
                 <span class="text-xs text-[#a8928a] whitespace-nowrap">재생 시간:</span>
-                <input type="range" id="exportDurationSlider" min="5" max="15" value="5" class="w-20 sm:w-24 h-1 bg-[#362723] rounded-lg appearance-none cursor-pointer accent-[#d97706]">
+                <input type="range" id="exportDurationSlider" min="5" max="60" value="5" class="w-20 sm:w-24 h-1 bg-[#362723] rounded-lg appearance-none cursor-pointer accent-[#d97706]">
                 <span id="valExportDuration" class="text-xs font-mono text-[#fbbf24] w-7">5초</span>
             </div>
 
@@ -749,13 +749,17 @@
                 }, 100);
             };
 
-            state.mediaRecorder.start();
+            // Emit regular chunks while recording so the browser does not have to
+            // finalize the entire video in one large dataavailable event.
+            state.mediaRecorder.start(1000);
 
             setTimeout(() => {
                 if (state.mediaRecorder && state.mediaRecorder.state !== 'inactive') {
                     state.mediaRecorder.stop();
                 }
-            }, durationSec * 1000);
+            // Give the encoder one extra second to flush the final video frames.
+            // The selected duration remains the requested content duration.
+            }, (durationSec * 1000) + 1000);
         }
 
         // Render Loop
