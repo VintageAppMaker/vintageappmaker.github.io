@@ -95,10 +95,15 @@
             </div>
 
             <!-- Export WebM Button -->
-            <button id="btnExportVideo" class="px-3.5 py-1.5 bg-gradient-to-r from-[#d97706] to-[#b45309] hover:from-[#b45309] hover:to-[#92400e] text-white text-xs font-semibold rounded-lg shadow-md transition flex items-center space-x-1.5">
-                <i class="fa-solid fa-file-video text-sm"></i>
-                <span id="btnExportVideoText">WebM 내보내기</span>
-            </button>
+            <div class="flex flex-col items-center gap-1">
+                <button id="btnExportVideo" class="px-3.5 py-1.5 bg-gradient-to-r from-[#d97706] to-[#b45309] hover:from-[#b45309] hover:to-[#92400e] text-white text-xs font-semibold rounded-lg shadow-md transition flex items-center space-x-1.5">
+                    <i class="fa-solid fa-file-video text-sm"></i>
+                    <span id="btnExportVideoText">WebM 내보내기</span>
+                </button>
+                <button id="btnRecordPreview" type="button" aria-label="미리보기 녹음 시작" title="미리보기 녹음 시작" class="w-7 h-7 rounded-full bg-[#3a211d] hover:bg-red-900 border border-[#6b332c] text-red-400 hover:text-white transition flex items-center justify-center">
+                    <i id="recordPreviewIcon" class="fa-solid fa-circle text-xs"></i>
+                </button>
+            </div>
         </div>
     </header>
 
@@ -356,7 +361,10 @@
             dragStart: { x: 0, y: 0 },
             isRecording: false,
             mediaRecorder: null,
-            recordedChunks: []
+            recordedChunks: [],
+            recordingTimer: null,
+            recordingInterval: null,
+            recordingStartedAt: 0
         };
 
         // DOM Elements
@@ -395,6 +403,8 @@
         const btnPreset2 = document.getElementById('btnPreset2');
         const btnExportVideo = document.getElementById('btnExportVideo');
         const btnExportVideoText = document.getElementById('btnExportVideoText');
+        const btnRecordPreview = document.getElementById('btnRecordPreview');
+        const recordPreviewIcon = document.getElementById('recordPreviewIcon');
         const exportDurationSlider = document.getElementById('exportDurationSlider');
         const valExportDuration = document.getElementById('valExportDuration');
         const ratioLandscape = document.getElementById('ratioLandscape');
@@ -689,20 +699,31 @@
         });
 
         // WebM Video Exporting Logic
-        btnExportVideo.addEventListener('click', exportWebMVideo);
+        btnExportVideo.addEventListener('click', () => exportWebMVideo(true));
+        btnRecordPreview.addEventListener('click', () => {
+            if (state.isRecording) stopWebMRecording();
+            else exportWebMVideo(false);
+        });
 
-        function exportWebMVideo() {
+        function exportWebMVideo(autoStop = true) {
             if (state.isRecording) return;
 
             const durationSec = state.exportDuration;
             state.isRecording = true;
             state.recordedChunks = [];
+            state.currentTime = 0;
             state.typingIndex = 0;
             state.lastTypingTime = performance.now();
+            state.isPlaying = true;
+            playIcon.className = "fa-solid fa-pause text-xs";
 
             recordingBadge.classList.remove('hidden');
             btnExportVideo.disabled = true;
             btnExportVideoText.innerText = "녹화 중...";
+            btnRecordPreview.title = "녹음 종료 및 저장";
+            btnRecordPreview.setAttribute('aria-label', '녹음 종료 및 저장');
+            recordPreviewIcon.className = "fa-solid fa-stop text-xs";
+            btnRecordPreview.classList.add('animate-pulse', 'bg-red-700', 'text-white');
 
             const stream = canvas.captureStream(state.fps);
             let mimeType = 'video/webm;codecs=vp9';
@@ -722,18 +743,24 @@
                 }
             };
 
-            const startTime = Date.now();
-            const timerInterval = setInterval(() => {
-                const elapsedSec = Math.floor((Date.now() - startTime) / 1000);
+            state.recordingStartedAt = Date.now();
+            state.recordingInterval = setInterval(() => {
+                const elapsedSec = Math.floor((Date.now() - state.recordingStartedAt) / 1000);
                 recordingBadgeText.innerText = `REC ${elapsedSec}s / ${durationSec}s`;
             }, 500);
 
             state.mediaRecorder.onstop = () => {
-                clearInterval(timerInterval);
+                clearInterval(state.recordingInterval);
+                state.recordingInterval = null;
+                state.recordingTimer = null;
                 recordingBadge.classList.add('hidden');
                 btnExportVideo.disabled = false;
                 btnExportVideoText.innerText = "WebM 내보내기";
                 state.isRecording = false;
+                btnRecordPreview.title = "미리보기 녹음 시작";
+                btnRecordPreview.setAttribute('aria-label', '미리보기 녹음 시작');
+                recordPreviewIcon.className = "fa-solid fa-circle text-xs";
+                btnRecordPreview.classList.remove('animate-pulse', 'bg-red-700', 'text-white');
 
                 const blob = new Blob(state.recordedChunks, { type: 'video/webm' });
                 const url = URL.createObjectURL(blob);
@@ -753,13 +780,18 @@
             // finalize the entire video in one large dataavailable event.
             state.mediaRecorder.start(1000);
 
-            setTimeout(() => {
-                if (state.mediaRecorder && state.mediaRecorder.state !== 'inactive') {
-                    state.mediaRecorder.stop();
-                }
-            // Give the encoder one extra second to flush the final video frames.
-            // The selected duration remains the requested content duration.
-            }, (durationSec * 1000) + 1000);
+            // Stop at the selected maximum even in manual-record mode.
+            state.recordingTimer = setTimeout(stopWebMRecording, durationSec * 1000);
+        }
+
+        function stopWebMRecording() {
+            if (!state.mediaRecorder || state.mediaRecorder.state === 'inactive') return;
+            if (state.recordingTimer) {
+                clearInterval(state.recordingTimer);
+                clearTimeout(state.recordingTimer);
+                state.recordingTimer = null;
+            }
+            state.mediaRecorder.stop();
         }
 
         // Render Loop
