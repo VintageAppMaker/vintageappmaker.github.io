@@ -1,0 +1,16 @@
+{
+  "id": "./?pwa=workdiary-2026",
+  "name": "일정관리 · 업무 다이어리",
+  "short_name": "일정관리",
+  "description": "하루 일정과 우선순위 할 일, 업무 메모를 정리하는 다이어리",
+  "lang": "ko-KR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ece7da",
+  "theme_color": "#25343b",
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#25343b">
+<meta name="description" content="하루 일정과 우선순위 할 일, 업무 메모를 정리하는 다이어리">
+<meta name="application-name" content="일정관리">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon.svg">
+<title>일정관리 · 업무 다이어리</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poor+Story&amp;display=swap">
+<style>
+:root{--paper:#fffdf7;--bg:#f5f2eb;--ink:#202e3e;--muted:#586577;--line:#e6e0d5;--blue:#244f7b;--red:#a64439;--soft:#eaf0f7;--serif:Georgia,"Batang",serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family: var(--diary-font);font-size:14px}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:3px}button:disabled{opacity:.35;cursor:default}button,.field{border:1px solid var(--line);background:var(--paper);border-radius:7px;padding:8px 12px}button:hover:not(:disabled){background:#eeeae1}.primary{background:var(--ink);color:white;border-color:var(--ink)}.primary:hover:not(:disabled){background:var(--blue)}.quiet{background:transparent}.icon{padding:6px 10px;font-size:17px;line-height:1.2}.top{background:var(--paper);border-bottom:1px solid var(--line)}.top-inner,.wrap{width:min(1220px,calc(100% - 64px));margin:auto}.top-inner{min-height:72px;display:flex;align-items:center;justify-content:space-between;gap:16px}.logo{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:750;letter-spacing:-.05em}.seal{display:grid;place-items:center;background:var(--ink);color:var(--paper);width:34px;height:34px;border-radius:8px;font-family: var(--diary-font);font-size:22px}.tools,.date-controls,.panel-actions{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.tools button{font-size:12px}.wrap{padding:40px 0 50px}.mast{display:flex;align-items:end;justify-content:space-between;gap:14px;padding-bottom:20px;border-bottom:1px solid #cfc6b7}.edition{font:italic 15px var(--diary-font);color:var(--red);letter-spacing:.04em}.mast h1{font:normal clamp(41px,7vw,76px)/1 var(--diary-font);letter-spacing:-.065em;margin:9px 0 4px;font-variant-numeric:lining-nums}.weekday{color:var(--muted);font-size:14px}.date-controls input{width:143px;min-width:0}.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:15px 0 22px}.day{display:flex;justify-content:center;align-items:center;gap:10px;min-height:50px;background:transparent;color:var(--muted)}.day b{font:normal 23px var(--diary-font);color:var(--ink)}.day[aria-current=date]{background:var(--ink);color:#e4eaf0;border-color:var(--ink)}.day[aria-current=date] b{color:white}.day[aria-current=date]:hover{background:var(--blue)}.day.has-record::after{content:'';width:5px;height:5px;border-radius:50%;background:#b85b4b}.spread{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.27fr);gap:16px;align-items:start}.left{display:grid;gap:16px}.sheet{background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:0 2px 8px #33291808;overflow:hidden}.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:20px 21px 15px;border-bottom:1px solid var(--line)}.panel-head h2{font-size:19px;margin:0;letter-spacing:-.05em}.sub{font-size:12px;color:var(--muted);margin-top:4px}.tally{font-variant-numeric:tabular-nums}.tasks{padding:0 20px 13px}.group{padding:13px 0 4px}.group+.group{border-top:1px solid var(--line)}.group h3{display:flex;align-items:center;gap:8px;font-size:12px;margin:0 0 7px;color:var(--muted);font-weight:600}.badge{display:inline-flex;align-items:center;justify-content:center;background:#eee9df;color:#554b3d;min-width:25px;height:22px;padding:0 4px;border-radius:4px;font-size:11px;font-weight:700}.badge.A{background:#f5e5df;color:#873c34}.badge.B{background:#e3ebf5;color:#2a5077}.task{display:flex;align-items:center;gap:8px;min-height:39px;border-bottom:1px solid #f0ece4}.task:last-child{border-bottom:0}.task input{accent-color:var(--blue);width:16px;height:16px;flex:none;margin:0}.task-title{padding:6px 3px;flex:1;min-width:0;text-align:left;border:0;background:transparent;overflow-wrap:anywhere}.done .task-title{text-decoration:line-through;color:var(--muted)}.task .icon{font-size:13px;padding:5px 7px}.empty{color:var(--muted);font-size:12px;margin:8px 0 11px}.notes{padding:10px 20px 18px}.notes textarea{width:100%;height:142px;resize:vertical;border:0;background:repeating-linear-gradient(transparent 0 29px,var(--line) 29px 30px);line-height:30px;padding:0 4px;display:block}.timeline-scroll{max-height:716px;overflow:auto;overscroll-behavior:contain}.timeline{position:relative;margin:12px 16px 14px 10px}.hour{position:absolute;width:100%;height:52px;display:grid;grid-template-columns:51px 1fr}.hour span{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;text-align:right;padding-right:8px;transform:translateY(-7px)}.hour button{border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;text-align:right;padding-right:8px;color:transparent}.hour button:hover,.hour button:focus-visible{background:#f4f0e7;color:var(--muted)}.events{position:absolute;inset:0 0 0 54px;pointer-events:none}.event{position:absolute;display:block;text-align:left;overflow:hidden;pointer-events:auto;border:0;border-left:3px solid #6488ac;background:#e8eff7;color:#234464;border-radius:4px;padding:2px 6px;font-size:12px;line-height:1.13;text-overflow:ellipsis;white-space:nowrap}.event:hover:not(:disabled){background:#d9e6f3}.event.A{background:#f5e6df;color:#773b34;border-color:#bb6959}.event.C{background:#eeeadd;color:#564f40;border-color:#a79b7f}.event small{font-size:10px;font-variant-numeric:tabular-nums;margin-right:5px}.event strong{font-weight:700}.event.complete strong{text-decoration:line-through}.foot{display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--muted);margin:12px 2px;font-size:12px}.sample{margin:0 0 14px;color:var(--muted);font-size:12px;display:flex;align-items:center;gap:8px}.sample button{padding:3px 7px;font-size:11px}.sample[hidden]{display:none}dialog{border:1px solid var(--line);border-radius:13px;background:var(--paper);color:var(--ink);width:min(440px,calc(100% - 26px));padding:22px;box-shadow:0 15px 55px #181c2450}dialog::backdrop{background:#18233277}dialog h2{margin:0 0 16px}dialog label{display:grid;gap:5px;margin:10px 0;color:var(--muted);font-size:13px}dialog .fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}dialog .actions{display:flex;justify-content:end;gap:7px;margin-top:16px}.danger{margin-right:auto;color:var(--red)}.error{color:var(--red);margin:8px 0 0;font-size:12px}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:750px){.top-inner,.wrap{width:calc(100% - 28px)}.top-inner{padding:10px 0;flex-wrap:wrap;min-height:0}.tools{gap:4px}.tools button{padding:7px}.wrap{padding-top:25px}.mast{align-items:start;flex-direction:column}.week{gap:4px;margin-bottom:15px}.day{flex-direction:column;gap:3px;min-height:62px;padding:4px;font-size:11px;position:relative}.day.has-record::after{position:absolute;bottom:3px}.day b{font-size:19px}.spread{grid-template-columns:1fr}.panel-head{padding:15px}.timeline-scroll{max-height:630px}}
+/* Desk diary */
+:root{--paper:#fffdf6;--bg:#ece7da;--ink:#22323b;--muted:#545b56;--line:#ded7c6;--blue:#244b59;--red:#963e32;--serif:"Batang","Noto Serif CJK KR",Georgia,serif}
+body{background:radial-gradient(ellipse at top,#f4efe3,transparent 70%),var(--bg)}
+.top{background:#25343b;color:#fbf5e7;border-bottom:3px solid #a98953}
+.top-inner{min-height:64px}
+.logo{font-size:18px;letter-spacing:-.035em}
+.seal{width:33px;height:32px;border-radius:3px;background:transparent;color:#eedbbb;border:1px solid #bfa779;font-size:19px;box-shadow:inset 3px 0 #bfa779}
+.tools button{background:transparent;color:#f8f2e4;border:1px solid #788083;border-radius:3px}
+.tools button:hover:not(:disabled){background:#3b4c54}
+.tools button:focus-visible{outline-color:#eedbbb}
+.wrap{padding-top:30px}
+.diary{position:relative;background:var(--paper);border:1px solid #d3c7ac;border-radius:4px 9px 9px 4px;padding:24px 28px 8px;box-shadow:0 3px 0 -1px #f9f5e7,0 4px 0 -1px #cfc3a9,0 7px 0 -2px #f9f5e7,0 8px 0 -2px #cfc3a9,0 13px 25px #4c3b211a;overflow:hidden}
+.diary::before{content:'';position:absolute;inset:0 auto 0 0;width:8px;background:linear-gradient(90deg,#d6c9ad,#efe7d5);border-right:1px solid #d9cfbb}
+.mast{align-items:flex-end;padding:0 0 17px;border-bottom:2px solid var(--ink)}
+.edition{font:700 12px/1.4 var(--diary-font);color:var(--red);letter-spacing:.12em}
+.mast h1{font-family: var(--diary-font);font-size:clamp(37px,5.5vw,66px);letter-spacing:-.05em;margin:8px 0 6px}
+.weekday{font-size:13px;color:var(--ink);font-weight:650}
+button,.field{border-radius:4px}
+.date-controls .icon{min-width:31px}
+.date-controls input{font-variant-numeric:tabular-nums}
+.week{gap:0;margin:0 0 19px;border-bottom:1px solid #c8bb9f;border-left:1px solid var(--line)}
+.day{position:relative;border:0;border-right:1px solid var(--line);border-radius:0;background:#f7f2e6;min-height:47px}
+.day:nth-last-child(-n+2):not([aria-current=date]) b{color:var(--red)}
+.day[aria-current=date]{background:#334850}
+.day.has-record::after{background:#ba7455}
+.spread{gap:22px;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
+.left{gap:17px}
+.sheet{border:1px solid #d6cbb5;border-radius:2px;box-shadow:none}
+.panel-head{padding:13px 14px 11px;background:#f3eddf;border-color:#d6cbb5;min-height:66px}
+.panel-head h2{font-size:17px;font-weight:800;letter-spacing:-.045em}
+.panel-head button{font-size:12px;padding:7px 9px;white-space:nowrap}
+.primary{background:#334850;border-color:#334850}
+.tasks{padding:0}
+.group{padding:0 12px 2px 14px}
+.group+.group{border-top:1px solid #d6cbb5}
+.group h3{padding:8px 9px;margin:0 -12px 0 -14px;background:#f9f5ea;border-bottom:1px solid var(--line);color:var(--ink)}
+.badge{border-radius:2px}
+.task{border-color:#e6dfcf;min-height:39px}
+.task .edit-icon{min-width:29px;color:var(--blue);font-size:17px}
+#assign-time{margin-right:auto}
+@media(max-width:390px){dialog .actions{flex-wrap:wrap}}
+.empty{margin:11px 0}
+.notes{padding:8px 12px 10px 20px;background:linear-gradient(90deg,transparent 0 12px,#e3b8a9 12px 13px,transparent 13px)}
+.notes textarea{height:155px;border-radius:0;padding-left:4px}
+.timeline{margin:11px 10px 9px 0}
+.hour{grid-template-columns:51px 1fr}
+.hour span{font-family: var(--diary-font);transform:none;padding:3px 8px 0 0;background:#f5f0e4;border-right:1px solid #d6cbb5;border-top:1px solid var(--line)}
+.hour button{border-color:var(--line);background:linear-gradient(to bottom,transparent 49%,#f0eadb 49%,#f0eadb 51%,transparent 51%)}
+.event{border-radius:2px;background:#e5ecec;color:#263e49;border-color:#63818d}
+.event small{font-family: var(--diary-font)}
+.foot{border-top:1px solid var(--line);margin:14px 0 0;padding:9px 0 3px}
+@media(max-width:750px){
+  .top-inner{min-height:0;padding:9px 0}
+  .wrap{width:calc(100% - 20px);padding-top:16px}
+  .diary{padding:15px 10px 8px 14px}
+  .diary::before{width:5px}
+  .mast{align-items:flex-start;gap:10px;padding-bottom:12px}
+  .spread{grid-template-columns:minmax(0,1fr);gap:14px}
+  .left{gap:14px}
+  .day{min-height:52px}
+}
+
+
+html[data-exported] .tools { display: none; }
+.diary { padding-left: 49px; }
+.diary::before { width: 34px; background: linear-gradient(90deg,#d3c4a6,#f2ecdc 30%,#f8f2e2); }
+.binding-holes {
+  position: absolute;
+  inset: 26px auto 26px 0;
+  width: 34px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  pointer-events: none;
+}
+.hole-group { display: grid; gap: 18px; }
+.hole {
+  display: block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ddd2ba;
+  border: 1px solid #baac90;
+  box-shadow: inset 1px 2px 3px #66533e65, 0 1px 0 #fffdf6;
+}
+@media (max-width: 750px) {
+  .diary { padding-left: 24px; }
+  .diary::before, .binding-holes { width: 16px; }
+  .hole { width: 8px; height: 8px; }
+}
+
+body { font-size: 15px; line-height: 1.5; }
+.tools button, .panel-head button, .sub, .group h3, .empty, .foot { font-size: 13px; }
+.sub, .empty, .hour span { color: #49534f; }
+.task-title { font-size: 15px; line-height: 1.5; }
+.notes textarea { font-size: 15px; line-height: 30px; }
+.hour span { font-size: 12px; font-weight: 700; }
+.event { font-size: 13px; line-height: 1.15; padding-block: 0; }
+.event small { font-size: 12px; }
+
+:root {
+  --diary-font: "Poor Story", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR", system-ui, sans-serif;
+}
+body { font-family: var(--diary-font); }
+.logo, .edition, .panel-head h2 { letter-spacing: normal; }
+.edition { font: 700 13px/1.5 var(--diary-font); }
+.mast h1 { font-family: var(--diary-font); font-weight: 700; letter-spacing: -.015em; }
+.panel-head h2 { font: 700 19px/1.35 var(--diary-font); }
+.weekday, .group h3, .event strong { font-weight: 600; }
+.hour span, .event small { font-family: var(--diary-font); font-variant-numeric: tabular-nums; }
+.hour span { font-size: 13px; font-weight: 500; }
+.event { line-height: 15px; letter-spacing: normal; }
+.event small { font-size: 12px; font-weight: 500; }
+*, *::before, *::after { font-family: var(--diary-font); }
+</style>
+</head>
+<body>
+<header class="top"><div class="top-inner"><div class="logo"><span class="seal" aria-hidden="true">P</span>일정관리</div><div class="tools"><button id="import">JSON 가져오기</button><button id="json">JSON 내보내기</button><button id="html">HTML 내보내기</button><input type="file" id="file" accept=".json,application/json" hidden></div></div></header>
+<main class="wrap"><div class="diary"><div class="binding-holes" aria-hidden="true"><div class="hole-group"><span class="hole"></span><span class="hole"></span><span class="hole"></span></div><div class="hole-group"><span class="hole"></span><span class="hole"></span><span class="hole"></span></div></div>
+<section class="mast" aria-labelledby="heading"><div><div class="edition">업무 다이어리</div><h1 id="heading"></h1><div class="weekday" id="weekday"></div></div><div class="date-controls"><button class="icon quiet" id="previous" aria-label="이전 날">‹</button><input class="field" id="date" type="date" aria-label="날짜 선택" min="0001-01-07" max="9999-12-24"><button class="icon quiet" id="next" aria-label="다음 날">›</button><button id="today">오늘</button></div></section>
+<nav class="week" id="week" aria-label="이번에 표시된 주의 날짜"></nav>
+<div class="sample" id="sample" hidden>사용 예시가 들어 있습니다. <button id="clear-sample">예시 지우기</button></div>
+<div class="spread">
+<div class="left">
+<section class="sheet"><div class="panel-head"><div><h2>우선순위 할 일</h2><div class="sub tally" id="progress"></div></div><button class="primary" id="add-task">＋ 할 일</button></div><div class="tasks" id="tasks"></div></section>
+<section class="sheet"><div class="panel-head"><div><h2>업무 메모</h2><div class="sub">회의 기록 · 후속 조치</div></div></div><div class="notes"><textarea id="notes" aria-label="업무 메모" placeholder="결정 사항이나 후속 조치를 적어보세요."></textarea></div></section>
+</div>
+<section class="sheet"><div class="panel-head"><div><h2>업무 시간표</h2><div class="sub" id="time-total"></div></div><button class="primary" id="add-block">＋ 시간 블록</button></div><div class="timeline-scroll" id="timeline-scroll"><div class="timeline" id="timeline"></div></div></section>
+</div>
+<footer class="foot"><span id="status" role="status">변경 사항은 이 브라우저에 자동 저장됩니다.</span></footer>
+</div></main>
+<dialog id="editor"><form id="form"><h2 id="editor-title"></h2><label>제목<input class="field" name="title" required maxlength="180" autofocus></label>
+<div id="task-fields"><label>우선순위<select class="field" name="priority"><option value="A">A · 꼭 할 일</option><option value="B">B · 하면 좋은 일</option><option value="C">C · 여유가 되면 할 일</option></select></label></div>
+<div id="block-fields"><div class="fields"><label>시작<input class="field" type="time" name="start"></label><label>종료<input class="field" type="time" name="end"></label></div><label>연결할 할 일<select class="field" name="linked"></select></label></div>
+<p class="error" id="error" role="alert"></p><div class="actions"><button class="danger" type="button" id="delete">삭제</button><button type="button" id="assign-time">시간 배정</button><button type="button" id="cancel">취소</button><button class="primary" type="submit">저장</button></div></form></dialog>
+<script type="application/json" id="planner-data">{}</script>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const originalHTML = '<!doctype html>\n' + document.documentElement.outerHTML;
+const embedded = JSON.parse(byId('planner-data').textContent);
+const key = embedded.key || 'workdiary-planner-v1';
+const blank = () => ({tasks: [], blocks: [], notes: ''});
+const uid = () => globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2);
+const pad = value => String(value).padStart(2, '0');
+const dateKey = d => d.getFullYear().toString().padStart(4,'0') + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate());
+const localDate = day => new Date(day + 'T12:00:00');
+const actualToday = () => dateKey(new Date());
+const time = n => pad(Math.floor(n / 60)) + ':' + pad(n % 60);
+const minutes = s => Number(s.slice(0,2)) * 60 + Number(s.slice(3,5));
+const groups = {A:'꼭 할 일', B:'하면 좋은 일', C:'여유가 되면 할 일'};
+const sampleDate = actualToday();
+function example(){
+  return {version:1, days:{[sampleDate]:{
+    tasks:[{id:'sample-a', title:'이번 주 업무 계획 검토', priority:'A', done:false},{id:'sample-b', title:'자료 읽고 핵심 내용 정리', priority:'B', done:false},{id:'sample-c', title:'책상과 파일 정리', priority:'C', done:true}],
+    blocks:[{id:'sample-1', title:'업무 계획 검토', start:'09:00', end:'10:00', taskId:'sample-a'},{id:'sample-2', title:'집중해서 자료 읽기', start:'10:30', end:'11:30', taskId:'sample-b'},{id:'sample-3', title:'점심 및 산책', start:'12:00', end:'13:00', taskId:null}],
+    notes:'오전에 가장 중요한 일부터 처리하기.'
+  }}, sampleDate};
+}
+const validDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && value >= '0001-01-07' && value <= '9999-12-24' && dateKey(localDate(value)) === value;
+const validTime = value => typeof value === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
+const validTitle = value => typeof value === 'string' && value.trim().length > 0 && value.length <= 180;
+const validId = value => typeof value === 'string' && value.length > 0 && value.length <= 100;
+function validate(data){
+  if (!data || data.version !== 1 || !data.days || typeof data.days !== 'object' || Array.isArray(data.days)) throw Error('일정관리 JSON 형식(버전 1)이 필요합니다.');
+  const result = {version:1, days:{}};
+  for (const [date, day] of Object.entries(data.days)) {
+    if (!validDate(date) || !day || !Array.isArray(day.tasks) || !Array.isArray(day.blocks) || typeof day.notes !== 'string') throw Error('날짜별 일정 형식을 확인해 주세요.');
+    const taskIds = new Set(), blockIds = new Set();
+    const tasks = day.tasks.map(task => {
+      if (!task || !validId(task.id) || taskIds.has(task.id) || !validTitle(task.title) || !Object.hasOwn(groups,task.priority) || typeof task.done !== 'boolean') throw Error(date + '의 할 일 형식을 확인해 주세요.');
+      taskIds.add(task.id);
+      return {id:task.id,title:task.title,priority:task.priority,done:task.done};
+    });
+    const blocks = day.blocks.map(block => {
+      if (!block || !validId(block.id) || blockIds.has(block.id) || !validTitle(block.title) || !validTime(block.start) || !(validTime(block.end) || block.end === '24:00') || block.start >= block.end || (block.taskId != null && !taskIds.has(block.taskId))) throw Error(date + '의 시간 블록을 확인해 주세요.');
+      blockIds.add(block.id);
+      return {id:block.id,title:block.title,start:block.start,end:block.end,taskId:block.taskId ?? null};
+    });
+    result.days[date] = {tasks,blocks,notes:day.notes};
+  }
+  if (validDate(data.sampleDate) && Object.hasOwn(result.days,data.sampleDate)) result.sampleDate = data.sampleDate;
+  return result;
+}
+let state = embedded.data ? validate(embedded.data) : example();
+let selected = validDate(embedded.selected) ? embedded.selected : actualToday();
+let editing;
+const status = message => {byId('status').textContent = message};
+try {
+  const saved = localStorage.getItem(key);
+  if (saved) state = validate(JSON.parse(saved));
+} catch {status('저장된 데이터를 읽지 못했습니다. JSON 백업을 가져올 수 있습니다.');}
+function save(message = '변경 사항을 이 브라우저에 저장했습니다.'){
+  try {localStorage.setItem(key, JSON.stringify(state)); status(message);}
+  catch {status('자동 저장을 사용할 수 없습니다. JSON 또는 HTML로 내보내 주세요.');}
+}
+function dayData(){return state.days[selected] ?? blank();}
+function updateDay(day){state.days[selected] = day;save();}
+function node(tag, cls, label){
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  if (label !== undefined) el.textContent = label;
+  return el;
+}
+function button(cls, label, action, aria){
+  const el = node('button',cls,label);
+  el.type = 'button';
+  el.onclick = action;
+  if (aria) el.setAttribute('aria-label',aria);
+  return el;
+}
+function shift(day, n){const date = localDate(day);date.setDate(date.getDate()+n);return dateKey(date);}
+function changeDate(date){
+  if (!validDate(date)) return;
+  selected = date;
+  render();
+  byId('timeline-scroll').scrollTop = 0;
+}
+function render(){
+  const day = dayData();
+  const date = localDate(selected);
+  byId('heading').textContent = selected.replace(/-/g,'.');
+  byId('weekday').textContent = new Intl.DateTimeFormat('ko-KR',{weekday:'long'}).format(date);
+  byId('date').value = selected;
+  byId('previous').disabled = !validDate(shift(selected,-1));
+  byId('next').disabled = !validDate(shift(selected,1));
+  const monday = shift(selected,-((date.getDay()+6)%7));
+  const week = byId('week');
+  week.replaceChildren();
+  for (let index=0;index<7;index++){
+    const key = shift(monday,index);
+    const entry = state.days[key];
+    const el = button('day','',()=>changeDate(key),key + ' ' + '월화수목금토일'[index] + '요일');
+    el.disabled = !validDate(key);
+    if (key === selected) el.setAttribute('aria-current','date');
+    if (entry && (entry.tasks.length || entry.blocks.length || entry.notes.trim())) el.classList.add('has-record');
+    el.append(node('span','','월화수목금토일'[index]),node('b','',key.slice(-2)));
+    week.append(el);
+  }
+  byId('sample').hidden = state.sampleDate !== selected;
+  byId('notes').value = day.notes;
+  renderTasks(day);
+  renderTimeline(day);
+}
+function renderTasks(day){
+  const list = byId('tasks');
+  list.replaceChildren();
+  byId('progress').textContent = day.tasks.filter(task=>task.done).length + ' / ' + day.tasks.length + ' 완료';
+  for (const [priority,label] of Object.entries(groups)){
+    const section = node('section','group');
+    const heading = node('h3');
+    heading.append(node('span','badge ' + priority,priority),node('span','',label));
+    section.append(heading);
+    const matches = day.tasks.filter(task=>task.priority===priority);
+    if (!matches.length) section.append(node('p','empty','등록된 할 일이 없습니다.'));
+    matches.forEach((task,index)=>{
+      const row = node('div',task.done?'task done':'task');
+      const check = node('input');check.type='checkbox';check.checked=task.done;
+      check.setAttribute('aria-label',task.title + ' 완료');
+      check.onchange=()=>{
+        task.done=check.checked;updateDay(day);row.classList.toggle('done',task.done);
+        byId('progress').textContent=day.tasks.filter(item=>item.done).length+' / '+day.tasks.length+' 완료';
+        renderTimeline(day);
+      };
+      row.append(check,node('span','badge ' + priority,priority+(index+1)),button('task-title',task.title,()=>openEditor('task',task)),button('icon edit-icon','✎',()=>openEditor('task',task),'할 일 수정 · '+task.title));
+      section.append(row);
+    });
+    list.append(section);
+  }
+}
+function renderTimeline(day){
+  const timeline = byId('timeline');
+  timeline.replaceChildren();
+  const blocks = day.blocks.map(block=>({...block,from:minutes(block.start),to:minutes(block.end)})).sort((a,b)=>a.from-b.from || a.to-b.to);
+  const start = Math.min(7*60,Math.floor((blocks[0]?.from ?? 420)/60)*60);
+  const end = Math.max(22*60,...blocks.map(b=>Math.ceil(b.to/60)*60));
+  const unit = 52/60;
+  timeline.style.height = (end-start)*unit+'px';
+  for(let hour=start;hour<end;hour+=60){
+    const row = node('div','hour');
+    row.style.top=(hour-start)*unit+'px';
+    row.append(node('span','',time(hour)),button('','＋',()=>openEditor('block',null,time(hour)),time(hour)+' 시간 블록 추가'));
+    timeline.append(row);
+  }
+  const events=node('div','events');
+  let cluster=[], lanes=[], limit=-1, total=0, coveredUntil=0;
+  function draw(){
+    for(const block of cluster){
+      const task=day.tasks.find(t=>t.id===block.taskId);
+      const label=block.start+'–'+block.end+' '+block.title;
+      const el=button('event '+(task?.priority??'')+(task?.done?' complete':''),'',()=>openEditor('block',block),label);
+      el.title=label;
+      el.append(node('small','',block.start+'–'+block.end),node('strong','',block.title));
+      el.style.top=(block.from-start)*unit+'px';
+      el.style.height=Math.max(16,(block.to-block.from)*unit-1)+'px';
+      el.style.left=(block.lane/lanes.length*100)+'%';
+      el.style.width='calc('+(100/lanes.length)+'% - 3px)';
+      events.append(el);
+    }
+  }
+  for(const block of blocks){
+    const visualEnd = Math.max(block.to,block.from+Math.ceil(16/unit));
+    if(block.from>=limit){draw();cluster=[];lanes=[];limit=-1;}
+    let lane=lanes.findIndex(until=>until<=block.from);
+    if(lane<0) lane=lanes.length;
+    lanes[lane]=visualEnd;block.lane=lane;cluster.push(block);limit=Math.max(limit,visualEnd);
+    total+=Math.max(0,block.to-Math.max(coveredUntil,block.from));
+    coveredUntil=Math.max(coveredUntil,block.to);
+  }
+  draw();timeline.append(events);
+  const duration=[Math.floor(total/60)?Math.floor(total/60)+'시간':'',total%60?total%60+'분':''].filter(Boolean).join(' ') || '0분';
+  byId('time-total').textContent=blocks.length+'개 블록 · '+duration+' 배정';
+}
+const dialog=byId('editor'), form=byId('form'), fields=form.elements;
+function openEditor(kind,item,start='09:00',task){
+  editing={kind,id:item?.id ?? null};
+  form.reset();byId('error').textContent='';
+  const isBlock=kind==='block';
+  byId('editor-title').textContent=(isBlock?'시간 블록':'할 일')+(item?' 수정':' 추가');
+  byId('delete').hidden=!item;
+  byId('task-fields').hidden=isBlock;
+  byId('block-fields').hidden=!isBlock;
+  fields.start.required=isBlock;fields.end.required=false;
+  fields.title.value=item?.title ?? task?.title ?? '';
+  fields.priority.value=item?.priority ?? 'A';
+  fields.start.value=item?.start ?? start;
+  fields.end.value=item ? (item.end==='24:00'?'00:00':item.end) : time((minutes(start)+60)%1440);
+  fields.linked.replaceChildren(new Option('없음',''));
+  for(const entry of dayData().tasks) fields.linked.add(new Option(entry.title,entry.id));
+  fields.linked.value=item?.taskId ?? task?.id ?? '';
+  const assignTime=byId('assign-time');
+  assignTime.hidden=isBlock||!item;
+  assignTime.onclick=()=>{
+    if (isBlock||!item) return;
+    if (fields.title.value.trim()!==item.title.trim() || fields.priority.value!==item.priority) {
+      byId('error').textContent='수정한 내용을 먼저 저장한 뒤 시간을 배정해 주세요.';
+      return;
+    }
+    openEditor('block',null,undefined,item);
+  };
+  if (!dialog.open) dialog.showModal();
+  fields.title.focus();
+}
+byId('cancel').onclick=()=>dialog.close();
+form.onsubmit=event=>{
+  event.preventDefault();
+  const title=fields.title.value.trim();
+  if(!validTitle(title)){byId('error').textContent='제목을 입력해 주세요.';return;}
+  const day=dayData(), id=editing.id ?? uid();
+  if(editing.kind==='task'){
+    const old=day.tasks.find(t=>t.id===id);
+    const task={id,title,priority:fields.priority.value,done:old?.done ?? false};
+    day.tasks=old ? day.tasks.map(t=>t.id===id?task:t) : [...day.tasks,task];
+  }else{
+    const start=fields.start.value,end=fields.end.value==='00:00'?'24:00':fields.end.value;
+    if(!validTime(start)||!(validTime(end)||end==='24:00')||start>=end){byId('error').textContent='종료 시각은 시작 시각보다 늦어야 합니다. 자정 종료는 00:00으로 입력하세요.';return;}
+    const block={id,title,start,end,taskId:fields.linked.value||null};
+    day.blocks=editing.id ? day.blocks.map(b=>b.id===id?block:b) : [...day.blocks,block];
+  }
+  updateDay(day);dialog.close();render();
+};
+byId('delete').onclick=()=>{
+  const day=dayData();
+  if(editing.kind==='task'){
+    day.tasks=day.tasks.filter(t=>t.id!==editing.id);
+    day.blocks=day.blocks.map(b=>b.taskId===editing.id?{...b,taskId:null}:b);
+  }else day.blocks=day.blocks.filter(b=>b.id!==editing.id);
+  updateDay(day);dialog.close();render();
+};
+byId('add-task').onclick=()=>openEditor('task');
+byId('add-block').onclick=()=>openEditor('block');
+byId('notes').oninput=event=>{const day=dayData();day.notes=event.target.value;updateDay(day);const selectedDay=byId('week').querySelector('[aria-current]');selectedDay?.classList.toggle('has-record',Boolean(day.tasks.length||day.blocks.length||day.notes.trim()));};
+byId('previous').onclick=()=>changeDate(shift(selected,-1));
+byId('next').onclick=()=>changeDate(shift(selected,1));
+byId('today').onclick=()=>changeDate(actualToday());
+byId('date').onchange=event=>{if(validDate(event.target.value)) changeDate(event.target.value);else event.target.value=selected;};
+byId('clear-sample').onclick=()=>{
+  const day=dayData();
+  const original=example().days[sampleDate];
+  const remaining=day.tasks.filter(task=>!original.tasks.some(s=>JSON.stringify(s)===JSON.stringify(task)));
+  day.blocks=day.blocks.filter(block=>!original.blocks.some(s=>JSON.stringify(s)===JSON.stringify(block))).map(block=>remaining.some(task=>task.id===block.taskId)?block:{...block,taskId:null});
+  day.tasks=remaining;
+  if(day.notes===original.notes) day.notes='';
+  delete state.sampleDate;updateDay(day);render();
+};
+function download(name,mime,data){
+  const url=URL.createObjectURL(new Blob([data],{type:mime}));
+  const a=node('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+byId('json').onclick=()=>download('planner-'+selected+'.json','application/json',JSON.stringify(state,null,2));
+byId('html').onclick=()=>{
+  const payload=JSON.stringify({key:'daily-planner-copy-'+uid(),selected,data:state}).replace(/</g,'\\u003c');
+  const tag='<script type="application/json" id="planner-data">';
+  const from=originalHTML.indexOf(tag)+tag.length;
+  const to=originalHTML.indexOf('<'+'/script>',from);
+  const exportedHTML = (originalHTML.slice(0,from)+payload+originalHTML.slice(to))
+    .replace('<html lang="ko">','<html lang="ko" data-exported>');
+  download('planner-'+selected+'.html','text/html;charset=utf-8',exportedHTML);
+};
+byId('import').onclick=()=>byId('file').click();
+byId('file').onchange=async event=>{
+  const file=event.target.files[0];event.target.value='';
+  if(!file) return;
+  try{
+    const incoming=validate(JSON.parse((await file.text()).replace(/^\uFEFF/,'')));
+    if(!window.confirm('현재 일정 데이터를 이 JSON 파일로 교체할까요?')) return;
+    state=incoming;
+    const dates=Object.keys(state.days).sort();
+    if(!Object.hasOwn(state.days,selected) && dates.length) selected=dates.find(date=>date>=selected) ?? dates.at(-1);
+    save('JSON 데이터를 가져왔습니다.');render();
+    byId('timeline-scroll').scrollTop=0;
+  }catch(error){status(error instanceof SyntaxError?'JSON 파일을 읽을 수 없습니다. 파일 형식을 확인해 주세요.':error.message);}
+};
+render();
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}), {once:true});
+}
+</script>
+</body>
+</html>
