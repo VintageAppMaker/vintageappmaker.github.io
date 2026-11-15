@@ -1,0 +1,1581 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>미디어 리사이저 & 포맷 변환기</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- gif.js for GIF encoding -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gif.js/0.2.0/gif.js"></script>
+    <!-- Google Fonts: Inter & Pretendard -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Pretendard', 'Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                    },
+                    colors: {
+                        studio: {
+                            950: '#09090b',
+                            900: '#121215',
+                            850: '#18181c',
+                            800: '#222228',
+                            700: '#2e2e36',
+                            600: '#3f3f4a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 커스텀 스크롤바 및 체크무늬 배경 (투명 이미지 미리보기용) */
+        body {
+            background-color: #09090b;
+            color: #f4f4f5;
+        }
+        .checkerboard {
+            background-color: #18181c;
+            background-image: 
+                linear-gradient(45deg, #222228 25%, transparent 25%), 
+                linear-gradient(-45deg, #222228 25%, transparent 25%), 
+                linear-gradient(45deg, transparent 75%, #222228 75%), 
+                linear-gradient(-45deg, transparent 75%, #222228 75%);
+            background-size: 20px 20px;
+            background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+        }
+        input[type="range"] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 6px;
+            border-radius: 999px;
+            background: #2e2e36;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: #6366f1;
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.12);
+            background: #818cf8;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+
+    <!-- 상단 헤더 -->
+    <header class="border-b border-studio-800 bg-studio-900/80 backdrop-blur-md sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                    <i data-lucide="wand-2" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold tracking-tight text-white flex items-center gap-2">
+                        미디어 리사이저 & 변환기
+                        <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">브라우저 로컬 처리</span>
+                    </h1>
+                    <p class="text-xs text-zinc-400 hidden sm:block">WebP, GIF, MP4 파일 크기 축소 및 포맷 변환 스튜디오</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-zinc-400">
+                <span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-studio-850 border border-studio-800">
+                    <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400"></i>
+                    서버 업로드 없이 100% 기기 내 변환
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- 알림 메시지 배너 (alert 대체용) -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- 메인 컨텐츠 -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        
+        <!-- 1. 업로드 영역 (파일 선택 전 크게 표시, 선택 후 상단 바 형태로 축소 가능) -->
+        <section id="uploadSection" class="mb-6">
+            <div id="dropZone" class="relative group cursor-pointer rounded-2xl border-2 border-dashed border-studio-700 hover:border-indigo-500 bg-studio-900/60 hover:bg-studio-900 transition-all duration-200 p-8 sm:p-12 text-center">
+                <input type="file" id="fileInput" accept=".webp,.gif,.mp4,image/webp,image/gif,video/mp4" class="hidden">
+                <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-studio-850 border border-studio-700 group-hover:border-indigo-500/50 group-hover:bg-indigo-500/10 flex items-center justify-center transition-colors">
+                    <i data-lucide="upload-cloud" class="w-7 h-7 text-indigo-400"></i>
+                </div>
+                <h2 class="text-lg sm:text-xl font-semibold text-white mb-1.5">변환할 미디어 파일을 드래그하거나 클릭하여 선택하세요</h2>
+                <p class="text-sm text-zinc-400 mb-5">지원 입력 포맷: <span class="text-zinc-200 font-medium">.webp</span>, <span class="text-zinc-200 font-medium">.gif</span>, <span class="text-zinc-200 font-medium">.mp4</span></p>
+                <button type="button" id="selectFileBtn" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition-colors shadow-lg shadow-indigo-600/20">
+                    <i data-lucide="folder-open" class="w-4 h-4"></i>
+                    파일 찾아보기
+                </button>
+            </div>
+        </section>
+
+        <!-- 작업 워크스페이스 (파일 로드 후 활성화) -->
+        <div id="workspace" class="hidden space-y-6">
+            
+            <!-- 상단 원본 파일 요약 바 -->
+            <div class="rounded-2xl bg-studio-900 border border-studio-800 p-4 flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center gap-3.5 min-w-0">
+                    <div id="fileTypeBadge" class="w-11 h-11 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-400 font-bold text-xs shrink-0 uppercase">
+                        MP4
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <h3 id="origFileName" class="text-sm sm:text-base font-semibold text-white truncate max-w-[220px] sm:max-w-md">sample.mp4</h3>
+                            <span id="origAnimTag" class="hidden text-[11px] px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30 shrink-0">애니메이션</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-400 mt-1">
+                            <span id="origDimensions" class="flex items-center gap-1"><i data-lucide="maximize-2" class="w-3.5 h-3.5 text-zinc-500"></i> 1920 × 1080 px</span>
+                            <span>•</span>
+                            <span id="origFileSize" class="flex items-center gap-1"><i data-lucide="hard-drive" class="w-3.5 h-3.5 text-zinc-500"></i> 4.20 MB</span>
+                            <span id="origDurationWrap" class="hidden items-center gap-1"><span>•</span> <i data-lucide="clock" class="w-3.5 h-3.5 text-zinc-500"></i> <span id="origDuration">0.0초</span></span>
+                        </div>
+                    </div>
+                </div>
+                <button type="button" id="changeFileBtn" class="px-3.5 py-2 rounded-xl bg-studio-800 hover:bg-studio-700 text-zinc-200 text-xs font-medium flex items-center gap-1.5 transition-colors border border-studio-700 shrink-0">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                    다른 파일 선택
+                </button>
+            </div>
+
+            <!-- 메인 2단 그리드: 좌측(설정 컨트롤) / 우측(미리보기 및 다운로드) -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                
+                <!-- 좌측 설정 패널 (5컬럼) -->
+                <div class="lg:col-span-5 space-y-5">
+                    
+                    <!-- 카드 1: 해상도 및 크기 조절 -->
+                    <div class="rounded-2xl bg-studio-900 border border-studio-800 p-5 space-y-5">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-sm font-semibold text-white flex items-center gap-2">
+                                <i data-lucide="scaling" class="w-4 h-4 text-indigo-400"></i>
+                                크기(해상도) 조절
+                            </h3>
+                            <span id="scaleBadge" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                                100% (원본 크기)
+                            </span>
+                        </div>
+
+                        <!-- 비율 슬라이더 (1% ~ 100%) -->
+                        <div class="space-y-2.5">
+                            <div class="flex items-center justify-between text-xs">
+                                <label for="scaleSlider" class="text-zinc-400">축소 비율 (1% ~ 100%)</label>
+                                <div class="flex items-center gap-1">
+                                    <input type="number" id="scaleInput" min="1" max="100" value="100" class="w-16 px-2 py-1 text-right rounded-lg bg-studio-850 border border-studio-700 text-white font-semibold focus:outline-none focus:border-indigo-500">
+                                    <span class="text-zinc-400 font-medium">%</span>
+                                </div>
+                            </div>
+                            <input type="range" id="scaleSlider" min="1" max="100" value="100" class="w-full">
+                            <!-- 빠른 비율 프리셋 버튼 -->
+                            <div class="grid grid-cols-4 gap-2 pt-1">
+                                <button type="button" data-scale="25" class="scale-preset py-1.5 rounded-lg bg-studio-850 hover:bg-studio-800 border border-studio-700 text-xs font-medium text-zinc-300 transition-colors">25%</button>
+                                <button type="button" data-scale="50" class="scale-preset py-1.5 rounded-lg bg-studio-850 hover:bg-studio-800 border border-studio-700 text-xs font-medium text-zinc-300 transition-colors">50%</button>
+                                <button type="button" data-scale="75" class="scale-preset py-1.5 rounded-lg bg-studio-850 hover:bg-studio-800 border border-studio-700 text-xs font-medium text-zinc-300 transition-colors">75%</button>
+                                <button type="button" data-scale="100" class="scale-preset py-1.5 rounded-lg bg-indigo-600/20 border border-indigo-500/50 text-xs font-semibold text-indigo-300 transition-colors">100%</button>
+                            </div>
+                        </div>
+
+                        <div class="border-t border-studio-800 pt-4 space-y-3">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs text-zinc-400">픽셀 직접 입력</span>
+                                <button type="button" id="aspectLockBtn" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 text-xs font-medium transition-colors" title="가로/세로 비율 고정">
+                                    <i data-lucide="lock" id="aspectLockIcon" class="w-3.5 h-3.5"></i>
+                                    <span id="aspectLockText">비율 유지</span>
+                                </button>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label for="widthInput" class="block text-[11px] text-zinc-400 mb-1">가로 (Width)</label>
+                                    <div class="relative">
+                                        <input type="number" id="widthInput" min="2" max="7680" class="w-full pl-3 pr-8 py-2 rounded-xl bg-studio-850 border border-studio-700 text-sm text-white font-medium focus:outline-none focus:border-indigo-500">
+                                        <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-500">px</span>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label for="heightInput" class="block text-[11px] text-zinc-400 mb-1">세로 (Height)</label>
+                                    <div class="relative">
+                                        <input type="number" id="heightInput" min="2" max="7680" class="w-full pl-3 pr-8 py-2 rounded-xl bg-studio-850 border border-studio-700 text-sm text-white font-medium focus:outline-none focus:border-indigo-500">
+                                        <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-500">px</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 실시간 변환 해상도 요약 -->
+                            <div class="rounded-xl bg-studio-950/80 border border-studio-800/80 px-3.5 py-2.5 flex items-center justify-between text-xs">
+                                <span class="text-zinc-400">변환 목표 크기</span>
+                                <span id="dimensionPreviewText" class="font-mono font-semibold text-emerald-400">1920×1080 → 1920×1080 (100%)</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 카드 2: 출력 포맷 및 품질 설정 -->
+                    <div class="rounded-2xl bg-studio-900 border border-studio-800 p-5 space-y-5">
+                        <h3 class="text-sm font-semibold text-white flex items-center gap-2">
+                            <i data-lucide="file-output" class="w-4 h-4 text-indigo-400"></i>
+                            변환 포맷 선택
+                        </h3>
+
+                        <div class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-3 gap-2" id="formatSelector">
+                            <button type="button" data-format="webp" class="format-btn active flex flex-col items-center justify-center p-2.5 rounded-xl border border-indigo-500 bg-indigo-500/15 text-white transition-all">
+                                <span class="text-xs font-bold">WebP</span>
+                                <span class="text-[10px] text-indigo-300 mt-0.5">.webp</span>
+                            </button>
+                            <button type="button" data-format="gif" class="format-btn flex flex-col items-center justify-center p-2.5 rounded-xl border border-studio-700 bg-studio-850 hover:bg-studio-800 text-zinc-300 transition-all">
+                                <span class="text-xs font-bold">GIF</span>
+                                <span class="text-[10px] text-zinc-400 mt-0.5">.gif</span>
+                            </button>
+                            <button type="button" data-format="mp4" class="format-btn flex flex-col items-center justify-center p-2.5 rounded-xl border border-studio-700 bg-studio-850 hover:bg-studio-800 text-zinc-300 transition-all">
+                                <span class="text-xs font-bold">MP4</span>
+                                <span class="text-[10px] text-zinc-400 mt-0.5">.mp4</span>
+                            </button>
+                            <button type="button" data-format="png" class="format-btn flex flex-col items-center justify-center p-2.5 rounded-xl border border-studio-700 bg-studio-850 hover:bg-studio-800 text-zinc-300 transition-all">
+                                <span class="text-xs font-bold">PNG</span>
+                                <span class="text-[10px] text-zinc-400 mt-0.5">.png</span>
+                            </button>
+                            <button type="button" data-format="jpg" class="format-btn flex flex-col items-center justify-center p-2.5 rounded-xl border border-studio-700 bg-studio-850 hover:bg-studio-800 text-zinc-300 transition-all">
+                                <span class="text-xs font-bold">JPEG</span>
+                                <span class="text-[10px] text-zinc-400 mt-0.5">.jpg</span>
+                            </button>
+                        </div>
+
+                        <!-- 포맷별 안내 메시지 -->
+                        <div id="formatNotice" class="rounded-xl bg-studio-850/90 border border-studio-800 p-3 text-xs text-zinc-300 flex items-start gap-2.5 leading-relaxed">
+                            <i data-lucide="info" class="w-4 h-4 text-indigo-400 shrink-0 mt-0.5"></i>
+                            <span id="formatNoticeText">WebP 포맷은 가벼운 용량과 선명한 화질을 제공합니다.</span>
+                        </div>
+
+                        <!-- 품질 / 프레임 설정 -->
+                        <div class="space-y-3 pt-1">
+                            <div id="qualityControl" class="space-y-1.5">
+                                <div class="flex justify-between text-xs">
+                                    <label for="qualitySlider" class="text-zinc-400">화질 / 압축 품질</label>
+                                    <span id="qualityValueText" class="font-semibold text-zinc-200">85%</span>
+                                </div>
+                                <input type="range" id="qualitySlider" min="10" max="100" value="85" class="w-full">
+                            </div>
+
+                            <div id="fpsControl" class="hidden space-y-1.5">
+                                <div class="flex justify-between text-xs">
+                                    <label for="fpsSelect" class="text-zinc-400">애니메이션 프레임 속도 (FPS)</label>
+                                    <span class="text-zinc-500">낮을수록 용량 감소</span>
+                                </div>
+                                <select id="fpsSelect" class="w-full px-3 py-2 rounded-xl bg-studio-850 border border-studio-700 text-xs text-white focus:outline-none focus:border-indigo-500">
+                                    <option value="10">10 FPS (가벼운 용량 / GIF 권장)</option>
+                                    <option value="15" selected>15 FPS (표준 애니메이션)</option>
+                                    <option value="24">24 FPS (부드러운 움직임)</option>
+                                    <option value="30">30 FPS (고프레임)</option>
+                                </select>
+                            </div>
+
+                            <!-- GIF 전용 프레임 스킵 컨트롤 -->
+                            <div id="frameSkipControl" class="hidden space-y-1.5 pt-1 border-t border-studio-800/80">
+                                <div class="flex justify-between text-xs">
+                                    <label for="frameSkipSelect" class="text-zinc-400 flex items-center gap-1">
+                                        <i data-lucide="skip-forward" class="w-3.5 h-3.5 text-indigo-400"></i>
+                                        GIF 프레임 스킵 (용량 최적화)
+                                    </label>
+                                    <span id="frameSkipBadge" class="text-[11px] text-indigo-300 font-medium">스킵 없음</span>
+                                </div>
+                                <select id="frameSkipSelect" class="w-full px-3 py-2 rounded-xl bg-studio-850 border border-studio-700 text-xs text-white focus:outline-none focus:border-indigo-500">
+                                    <option value="0" selected>스킵 없음 (모든 프레임 유지)</option>
+                                    <option value="1">1프레임 건너뛰기 (1/2 프레임 유지)</option>
+                                    <option value="2">2프레임 건너뛰기 (1/3 프레임 유지)</option>
+                                    <option value="3">3프레임 건너뛰기 (1/4 프레임 유지)</option>
+                                    <option value="4">4프레임 건너뛰기 (1/5 프레임 유지)</option>
+                                    <option value="5">5프레임 건너뛰기 (1/6 프레임 유지)</option>
+                                    <option value="6">6프레임 건너뛰기 (1/7 프레임 유지)</option>
+                                    <option value="7">7프레임 건너뛰기 (1/8 프레임 유지)</option>
+                                    <option value="8">8프레임 건너뛰기 (1/9 프레임 유지)</option>
+                                    <option value="9">9프레임 건너뛰기 (1/10 프레임 유지)</option>
+                                    <option value="10">10프레임 건너뛰기 (1/11 프레임 유지)</option>
+                                </select>
+                                <p class="text-[11px] text-zinc-500">건너뛴 프레임의 재생 시간을 합산하여 원래 속도를 그대로 유지합니다.</p>
+                            </div>
+                        </div>
+
+                        <!-- 옵션 변경 감지 안내 배너 -->
+                        <div id="staleResultNotice" class="hidden rounded-xl bg-amber-500/10 border border-amber-500/30 px-3.5 py-2.5 text-xs text-amber-300 flex items-center gap-2">
+                            <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 text-amber-400"></i>
+                            <span>설정이 변경되었습니다. 새 설정을 적용하려면 다시 변환하기를 누르세요.</span>
+                        </div>
+
+                        <!-- 변환 실행 버튼 -->
+                        <button type="button" id="convertBtn" class="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 active:scale-[0.99] text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/25 transition-all cursor-pointer">
+                            <i data-lucide="sparkles" class="w-4 h-4"></i>
+                            <span id="convertBtnText">선택한 설정으로 변환하기</span>
+                        </button>
+
+                        <!-- 진행률 표시 영역 -->
+                        <div id="progressContainer" class="hidden space-y-2 pt-1">
+                            <div class="flex items-center justify-between text-xs">
+                                <span id="progressStatus" class="text-indigo-300 font-medium flex items-center gap-1.5">
+                                    <i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i>
+                                    프레임 분석 중...
+                                </span>
+                                <span id="progressPercent" class="font-mono font-semibold text-white">0%</span>
+                            </div>
+                            <div class="w-full h-2 rounded-full bg-studio-850 overflow-hidden">
+                                <div id="progressBar" class="h-full bg-gradient-to-r from-indigo-500 to-violet-500 rounded-full transition-all duration-200" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 우측 미리보기 및 결과 다운로드 패널 (7컬럼) -->
+                <div class="lg:col-span-7 space-y-5">
+                    
+                    <!-- 미리보기 탭 전환 (변환 결과 vs 원본 비교) -->
+                    <div class="rounded-2xl bg-studio-900 border border-studio-800 overflow-hidden flex flex-col">
+                        <div class="px-5 py-3.5 border-b border-studio-800 flex flex-wrap items-center justify-between gap-2 bg-studio-900/90">
+                            <div class="flex items-center gap-1.5 bg-studio-950 p-1 rounded-xl border border-studio-800">
+                                <button type="button" id="tabResultBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-studio-800 text-white transition-colors">
+                                    변환 결과 미리보기
+                                </button>
+                                <button type="button" id="tabOriginalBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 transition-colors">
+                                    원본 미디어
+                                </button>
+                            </div>
+                            <span id="previewBadge" class="text-xs text-zinc-400">변환 전 (원본 표시 중)</span>
+                        </div>
+
+                        <!-- 미디어 뷰어 영역 -->
+                        <div class="relative min-h-[320px] sm:min-h-[400px] max-h-[540px] checkerboard flex items-center justify-center p-4 overflow-hidden">
+                            <!-- 원본 뷰어 -->
+                            <div id="originalViewer" class="w-full h-full flex items-center justify-center">
+                                <img id="origImgPreview" class="hidden max-w-full max-h-[480px] object-contain rounded-lg shadow-2xl" alt="원본 이미지 미리보기">
+                                <video id="origVideoPreview" class="hidden max-w-full max-h-[480px] object-contain rounded-lg shadow-2xl" controls loop muted playsinline></video>
+                            </div>
+
+                            <!-- 변환 결과 뷰어 -->
+                            <div id="resultViewer" class="hidden w-full h-full flex items-center justify-center">
+                                <img id="resImgPreview" class="hidden max-w-full max-h-[480px] object-contain rounded-lg shadow-2xl" alt="변환된 이미지 미리보기">
+                                <video id="resVideoPreview" class="hidden max-w-full max-h-[480px] object-contain rounded-lg shadow-2xl" controls autoplay loop muted playsinline></video>
+                            </div>
+                        </div>
+
+                        <!-- 결과 요약 및 다운로드 액션 바 -->
+                        <div id="resultFooter" class="hidden border-t border-studio-800 bg-studio-850/60 p-5">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                <div class="space-y-1">
+                                    <div class="flex items-center gap-2">
+                                        <span class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-400">
+                                            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                                            변환 완료
+                                        </span>
+                                        <span id="resFormatTag" class="text-[11px] font-mono uppercase px-2 py-0.5 rounded bg-studio-800 text-zinc-300 border border-studio-700">WEBP</span>
+                                    </div>
+                                    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-300">
+                                        <span id="resDimensions" class="font-semibold text-white">960 × 540 px</span>
+                                        <span class="text-zinc-600">|</span>
+                                        <span id="resFileSize" class="font-semibold text-white">840 KB</span>
+                                        <span id="resSavingsBadge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                                            -80.0% 감소
+                                        </span>
+                                    </div>
+                                    <p id="resFileNameText" class="text-[11px] text-zinc-400 truncate max-w-xs sm:max-w-sm">output_resized.webp</p>
+                                </div>
+
+                                <a id="downloadBtn" href="#" download="converted_media" class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm shadow-lg shadow-emerald-600/20 transition-all shrink-0">
+                                    <i data-lucide="download" class="w-4 h-4"></i>
+                                    다운로드
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 숨겨진 작업용 캔버스 -->
+    <canvas id="workCanvas" class="hidden"></canvas>
+
+    <script>
+        // Lucide 아이콘 초기화
+        lucide.createIcons();
+
+        // ==========================================
+        // 상태 관리 객체
+        // ==========================================
+        const state = {
+            file: null,
+            fileName: '',
+            fileExt: '',
+            fileType: '', // 'image/webp', 'image/gif', 'video/mp4'
+            isAnimated: false,
+            duration: 0,
+            origWidth: 0,
+            origHeight: 0,
+            targetWidth: 0,
+            targetHeight: 0,
+            scalePercent: 100,
+            aspectLocked: true,
+            outputFormat: 'webp',
+            quality: 0.85,
+            fps: 15,
+            frameSkip: 0,
+            origUrl: null,
+            resultUrl: null,
+            resultBlob: null,
+            resultFileName: '',
+            isConverting: false,
+            hasConvertedOnce: false,
+            gifWorkerUrl: null
+        };
+
+        // ==========================================
+        // DOM 요소 참조
+        // ==========================================
+        const el = {
+            uploadSection: document.getElementById('uploadSection'),
+            dropZone: document.getElementById('dropZone'),
+            fileInput: document.getElementById('fileInput'),
+            selectFileBtn: document.getElementById('selectFileBtn'),
+            changeFileBtn: document.getElementById('changeFileBtn'),
+            workspace: document.getElementById('workspace'),
+
+            // 원본 정보 표시
+            fileTypeBadge: document.getElementById('fileTypeBadge'),
+            origFileName: document.getElementById('origFileName'),
+            origAnimTag: document.getElementById('origAnimTag'),
+            origDimensions: document.getElementById('origDimensions'),
+            origFileSize: document.getElementById('origFileSize'),
+            origDurationWrap: document.getElementById('origDurationWrap'),
+            origDuration: document.getElementById('origDuration'),
+
+            // 크기 조절 컨트롤
+            scaleSlider: document.getElementById('scaleSlider'),
+            scaleInput: document.getElementById('scaleInput'),
+            scaleBadge: document.getElementById('scaleBadge'),
+            scalePresets: document.querySelectorAll('.scale-preset'),
+            aspectLockBtn: document.getElementById('aspectLockBtn'),
+            aspectLockIcon: document.getElementById('aspectLockIcon'),
+            aspectLockText: document.getElementById('aspectLockText'),
+            widthInput: document.getElementById('widthInput'),
+            heightInput: document.getElementById('heightInput'),
+            dimensionPreviewText: document.getElementById('dimensionPreviewText'),
+
+            // 출력 포맷 및 옵션
+            formatBtns: document.querySelectorAll('.format-btn'),
+            formatNoticeText: document.getElementById('formatNoticeText'),
+            qualityControl: document.getElementById('qualityControl'),
+            qualitySlider: document.getElementById('qualitySlider'),
+            qualityValueText: document.getElementById('qualityValueText'),
+            fpsControl: document.getElementById('fpsControl'),
+            fpsSelect: document.getElementById('fpsSelect'),
+            frameSkipControl: document.getElementById('frameSkipControl'),
+            frameSkipSelect: document.getElementById('frameSkipSelect'),
+            frameSkipBadge: document.getElementById('frameSkipBadge'),
+            staleResultNotice: document.getElementById('staleResultNotice'),
+            convertBtn: document.getElementById('convertBtn'),
+            convertBtnText: document.getElementById('convertBtnText'),
+
+            // 진행률
+            progressContainer: document.getElementById('progressContainer'),
+            progressStatus: document.getElementById('progressStatus'),
+            progressPercent: document.getElementById('progressPercent'),
+            progressBar: document.getElementById('progressBar'),
+
+            // 미리보기 및 결과
+            tabResultBtn: document.getElementById('tabResultBtn'),
+            tabOriginalBtn: document.getElementById('tabOriginalBtn'),
+            previewBadge: document.getElementById('previewBadge'),
+            originalViewer: document.getElementById('originalViewer'),
+            origImgPreview: document.getElementById('origImgPreview'),
+            origVideoPreview: document.getElementById('origVideoPreview'),
+            resultViewer: document.getElementById('resultViewer'),
+            resImgPreview: document.getElementById('resImgPreview'),
+            resVideoPreview: document.getElementById('resVideoPreview'),
+
+            // 결과 푸터
+            resultFooter: document.getElementById('resultFooter'),
+            resFormatTag: document.getElementById('resFormatTag'),
+            resDimensions: document.getElementById('resDimensions'),
+            resFileSize: document.getElementById('resFileSize'),
+            resSavingsBadge: document.getElementById('resSavingsBadge'),
+            resFileNameText: document.getElementById('resFileNameText'),
+            downloadBtn: document.getElementById('downloadBtn'),
+
+            workCanvas: document.getElementById('workCanvas'),
+            toastContainer: document.getElementById('toastContainer')
+        };
+
+        // ==========================================
+        // 유틸리티 함수
+        // ==========================================
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            const colors = {
+                info: 'bg-studio-850 border-studio-700 text-zinc-100',
+                success: 'bg-emerald-950/90 border-emerald-700/70 text-emerald-100',
+                warning: 'bg-amber-950/90 border-amber-700/70 text-amber-100',
+                error: 'bg-rose-950/90 border-rose-700/70 text-rose-100'
+            };
+            const icons = {
+                info: 'info',
+                success: 'check-circle-2',
+                warning: 'alert-triangle',
+                error: 'x-circle'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-xl text-xs font-medium backdrop-blur-md transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<i data-lucide="${icons[type]}" class="w-4 h-4 shrink-0"></i><span>${message}</span>`;
+            el.toastContainer.appendChild(toast);
+            lucide.createIcons({ root: toast });
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        function updateProgress(percent, statusText) {
+            el.progressContainer.classList.remove('hidden');
+            const clamped = Math.max(0, Math.min(100, Math.round(percent)));
+            el.progressPercent.textContent = `${clamped}%`;
+            el.progressBar.style.width = `${clamped}%`;
+            if (statusText) {
+                el.progressStatus.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i> ${statusText}`;
+                lucide.createIcons({ root: el.progressStatus });
+            }
+        }
+
+        // gif.js 워커 CORS 우회용 Blob URL 생성
+        async function getGifWorkerUrl() {
+            if (state.gifWorkerUrl) return state.gifWorkerUrl;
+            try {
+                const resp = await fetch('https://cdnjs.cloudflare.com/ajax/libs/gif.js/0.2.0/gif.worker.js');
+                if (!resp.ok) throw new Error('Worker fetch failed');
+                const code = await resp.text();
+                const blob = new Blob([code], { type: 'application/javascript' });
+                state.gifWorkerUrl = URL.createObjectURL(blob);
+                return state.gifWorkerUrl;
+            } catch (err) {
+                console.warn('gif.worker 로드 실패, importScripts 폴백 생성:', err);
+                const fallbackCode = `importScripts('https://cdnjs.cloudflare.com/ajax/libs/gif.js/0.2.0/gif.worker.js');`;
+                const blob = new Blob([fallbackCode], { type: 'application/javascript' });
+                state.gifWorkerUrl = URL.createObjectURL(blob);
+                return state.gifWorkerUrl;
+            }
+        }
+
+        // 변환 완료 이후 사용자가 옵션을 변경했을 때 안내 표시
+        function markSettingsChanged() {
+            if (state.hasConvertedOnce && !state.isConverting) {
+                el.staleResultNotice.classList.remove('hidden');
+                el.convertBtnText.textContent = '변경된 설정으로 다시 변환하기';
+            }
+        }
+
+        // ==========================================
+        // 파일 업로드 및 메타데이터 분석
+        // ==========================================
+        el.dropZone.addEventListener('click', () => el.fileInput.click());
+        el.selectFileBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            el.fileInput.click();
+        });
+        el.changeFileBtn.addEventListener('click', () => el.fileInput.click());
+
+        el.dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            el.dropZone.classList.add('border-indigo-500', 'bg-studio-900');
+        });
+        el.dropZone.addEventListener('dragleave', () => {
+            el.dropZone.classList.remove('border-indigo-500', 'bg-studio-900');
+        });
+        el.dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            el.dropZone.classList.remove('border-indigo-500', 'bg-studio-900');
+            if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                handleFileSelection(e.dataTransfer.files[0]);
+            }
+        });
+
+        el.fileInput.addEventListener('change', (e) => {
+            if (e.target.files && e.target.files.length > 0) {
+                handleFileSelection(e.target.files[0]);
+            }
+        });
+
+        // 애니메이션 WebP / GIF 여부 감지
+        async function detectAnimation(file) {
+            if (file.type === 'video/mp4' || file.name.toLowerCase().endsWith('.mp4')) {
+                return { isAnimated: true, duration: 0 };
+            }
+            if ('ImageDecoder' in window) {
+                try {
+                    const buffer = await file.arrayBuffer();
+                    const decoder = new ImageDecoder({ data: buffer, type: file.type });
+                    await decoder.tracks.ready;
+                    const track = decoder.tracks.selectedTrack;
+                    const frameCount = track ? track.frameCount : 1;
+                    decoder.close();
+                    return { isAnimated: frameCount > 1, frameCount };
+                } catch (e) {
+                    // ImageDecoder 미지원 포맷 또는 단일 프레임
+                }
+            }
+            // 바이너리 시그니처 간이 검사 (GIF / ANIM chunk in WebP)
+            const slice = await file.slice(0, 4096).arrayBuffer();
+            const bytes = new Uint8Array(slice);
+            const str = new TextDecoder('latin1').decode(bytes);
+            if (file.type === 'image/gif' || file.name.toLowerCase().endsWith('.gif')) {
+                return { isAnimated: true };
+            }
+            if (str.includes('ANIM')) {
+                return { isAnimated: true };
+            }
+            return { isAnimated: false };
+        }
+
+        async function handleFileSelection(file) {
+            const nameLower = file.name.toLowerCase();
+            const validExts = ['.webp', '.gif', '.mp4'];
+            const isValid = validExts.some(ext => nameLower.endsWith(ext)) ||
+                            ['image/webp', 'image/gif', 'video/mp4'].includes(file.type);
+
+            if (!isValid) {
+                showToast('지원하지 않는 파일입니다. (.webp, .gif, .mp4만 가능)', 'error');
+                return;
+            }
+
+            // 기존 ObjectURL 정리
+            if (state.origUrl) URL.revokeObjectURL(state.origUrl);
+            if (state.resultUrl) URL.revokeObjectURL(state.resultUrl);
+
+            state.file = file;
+            state.fileName = file.name;
+            state.fileExt = nameLower.split('.').pop();
+            state.fileType = file.type || (state.fileExt === 'mp4' ? 'video/mp4' : `image/${state.fileExt}`);
+            state.origUrl = URL.createObjectURL(file);
+            state.resultUrl = null;
+            state.resultBlob = null;
+            state.hasConvertedOnce = false;
+            state.isConverting = false;
+
+            // 애니메이션 여부 확인
+            const animInfo = await detectAnimation(file);
+            state.isAnimated = animInfo.isAnimated;
+
+            // 해상도 및 길이 추출
+            if (state.fileExt === 'mp4' || state.fileType.startsWith('video/')) {
+                el.origVideoPreview.src = state.origUrl;
+                el.origVideoPreview.classList.remove('hidden');
+                el.origImgPreview.classList.add('hidden');
+
+                await new Promise((resolve, reject) => {
+                    const onLoaded = () => {
+                        state.origWidth = el.origVideoPreview.videoWidth || 640;
+                        state.origHeight = el.origVideoPreview.videoHeight || 360;
+                        state.duration = el.origVideoPreview.duration || 0;
+                        cleanup();
+                        resolve();
+                    };
+                    const onErr = (e) => {
+                        cleanup();
+                        reject(e);
+                    };
+                    const cleanup = () => {
+                        el.origVideoPreview.removeEventListener('loadeddata', onLoaded);
+                        el.origVideoPreview.removeEventListener('error', onErr);
+                    };
+                    el.origVideoPreview.addEventListener('loadeddata', onLoaded);
+                    el.origVideoPreview.addEventListener('error', onErr);
+                });
+            } else {
+                el.origImgPreview.src = state.origUrl;
+                el.origImgPreview.classList.remove('hidden');
+                el.origVideoPreview.classList.add('hidden');
+
+                await new Promise((resolve, reject) => {
+                    const onLoaded = () => {
+                        state.origWidth = el.origImgPreview.naturalWidth || 640;
+                        state.origHeight = el.origImgPreview.naturalHeight || 360;
+                        state.duration = 0;
+                        cleanup();
+                        resolve();
+                    };
+                    const onErr = (e) => {
+                        cleanup();
+                        reject(e);
+                    };
+                    const cleanup = () => {
+                        el.origImgPreview.removeEventListener('load', onLoaded);
+                        el.origImgPreview.removeEventListener('error', onErr);
+                    };
+                    el.origImgPreview.addEventListener('load', onLoaded);
+                    el.origImgPreview.addEventListener('error', onErr);
+                });
+            }
+
+            // 상단 원본 파일 요약 UI 업데이트
+            el.fileTypeBadge.textContent = state.fileExt.toUpperCase();
+            el.origFileName.textContent = state.fileName;
+            el.origDimensions.innerHTML = `<i data-lucide="maximize-2" class="w-3.5 h-3.5 text-zinc-500"></i> ${state.origWidth} × ${state.origHeight} px`;
+            el.origFileSize.innerHTML = `<i data-lucide="hard-drive" class="w-3.5 h-3.5 text-zinc-500"></i> ${formatBytes(file.size)}`;
+
+            if (state.isAnimated) {
+                el.origAnimTag.classList.remove('hidden');
+            } else {
+                el.origAnimTag.classList.add('hidden');
+            }
+
+            if (state.duration > 0) {
+                el.origDurationWrap.classList.remove('hidden');
+                el.origDurationWrap.classList.add('flex');
+                el.origDuration.textContent = `${state.duration.toFixed(1)}초`;
+            } else {
+                el.origDurationWrap.classList.add('hidden');
+                el.origDurationWrap.classList.remove('flex');
+            }
+
+            // 기본 축소 비율 100% 초기화
+            setScalePercent(100);
+
+            // UI 초기화
+            el.uploadSection.classList.add('hidden');
+            el.workspace.classList.remove('hidden');
+            el.resultFooter.classList.add('hidden');
+            el.progressContainer.classList.add('hidden');
+            el.staleResultNotice.classList.add('hidden');
+            el.convertBtnText.textContent = '선택한 설정으로 변환하기';
+
+            // 추천 출력 포맷 자동 선택
+            selectOutputFormat(state.fileExt === 'mp4' ? 'mp4' : (state.fileExt === 'gif' ? 'gif' : 'webp'));
+
+            // 미리보기 탭을 원본으로 전환
+            switchPreviewTab('original');
+            el.previewBadge.textContent = '변환 전 (원본 표시 중)';
+            lucide.createIcons();
+        }
+
+        // ==========================================
+        // 크기 조절 (1% ~ 100% 비율 및 픽셀 동기화)
+        // ==========================================
+        function setScalePercent(percent) {
+            const p = Math.max(1, Math.min(100, Math.round(percent)));
+            state.scalePercent = p;
+            state.targetWidth = Math.max(2, Math.round((state.origWidth * p) / 100));
+            state.targetHeight = Math.max(2, Math.round((state.origHeight * p) / 100));
+            syncDimensionUI();
+        }
+
+        function syncDimensionUI() {
+            el.scaleSlider.value = state.scalePercent;
+            el.scaleInput.value = state.scalePercent;
+            el.widthInput.value = state.targetWidth;
+            el.heightInput.value = state.targetHeight;
+
+            el.scaleBadge.textContent = state.scalePercent === 100
+                ? '100% (원본 크기)'
+                : `${state.scalePercent}%로 축소`;
+
+            el.dimensionPreviewText.textContent =
+                `${state.origWidth}×${state.origHeight} → ${state.targetWidth}×${state.targetHeight} (${state.scalePercent}%)`;
+
+            // 프리셋 버튼 하이라이트
+            el.scalePresets.forEach(btn => {
+                const val = parseInt(btn.dataset.scale, 10);
+                if (val === state.scalePercent) {
+                    btn.className = 'scale-preset py-1.5 rounded-lg bg-indigo-600/20 border border-indigo-500/50 text-xs font-semibold text-indigo-300 transition-colors';
+                } else {
+                    btn.className = 'scale-preset py-1.5 rounded-lg bg-studio-850 hover:bg-studio-800 border border-studio-700 text-xs font-medium text-zinc-300 transition-colors';
+                }
+            });
+        }
+
+        el.scaleSlider.addEventListener('input', (e) => {
+            setScalePercent(parseInt(e.target.value, 10));
+            markSettingsChanged();
+        });
+
+        el.scaleInput.addEventListener('input', (e) => {
+            const val = parseInt(e.target.value, 10);
+            if (!isNaN(val)) {
+                setScalePercent(val);
+                markSettingsChanged();
+            }
+        });
+
+        el.scalePresets.forEach(btn => {
+            btn.addEventListener('click', () => {
+                setScalePercent(parseInt(btn.dataset.scale, 10));
+                markSettingsChanged();
+            });
+        });
+
+        el.aspectLockBtn.addEventListener('click', () => {
+            state.aspectLocked = !state.aspectLocked;
+            if (state.aspectLocked) {
+                el.aspectLockBtn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 text-xs font-medium transition-colors';
+                el.aspectLockIcon.setAttribute('data-lucide', 'lock');
+                el.aspectLockText.textContent = '비율 유지';
+                // 비율 다시 맞춤
+                const ratio = state.origHeight / state.origWidth;
+                state.targetHeight = Math.max(2, Math.round(state.targetWidth * ratio));
+                state.scalePercent = Math.min(100, Math.max(1, Math.round((state.targetWidth / state.origWidth) * 100)));
+                syncDimensionUI();
+            } else {
+                el.aspectLockBtn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-studio-850 text-zinc-400 border border-studio-700 text-xs font-medium transition-colors';
+                el.aspectLockIcon.setAttribute('data-lucide', 'unlock');
+                el.aspectLockText.textContent = '비율 해제';
+            }
+            lucide.createIcons({ root: el.aspectLockBtn });
+            markSettingsChanged();
+        });
+
+        el.widthInput.addEventListener('input', (e) => {
+            let w = parseInt(e.target.value, 10);
+            if (isNaN(w) || w < 2) return;
+            state.targetWidth = w;
+            if (state.aspectLocked && state.origWidth > 0) {
+                state.targetHeight = Math.max(2, Math.round((w * state.origHeight) / state.origWidth));
+                el.heightInput.value = state.targetHeight;
+            }
+            state.scalePercent = Math.min(100, Math.max(1, Math.round((state.targetWidth / state.origWidth) * 100)));
+            el.scaleSlider.value = state.scalePercent;
+            el.scaleInput.value = state.scalePercent;
+            el.scaleBadge.textContent = `${state.scalePercent}%`;
+            el.dimensionPreviewText.textContent =
+                `${state.origWidth}×${state.origHeight} → ${state.targetWidth}×${state.targetHeight} (${state.scalePercent}%)`;
+            markSettingsChanged();
+        });
+
+        el.heightInput.addEventListener('input', (e) => {
+            let h = parseInt(e.target.value, 10);
+            if (isNaN(h) || h < 2) return;
+            state.targetHeight = h;
+            if (state.aspectLocked && state.origHeight > 0) {
+                state.targetWidth = Math.max(2, Math.round((h * state.origWidth) / state.origHeight));
+                el.widthInput.value = state.targetWidth;
+            }
+            state.scalePercent = Math.min(100, Math.max(1, Math.round((state.targetWidth / state.origWidth) * 100)));
+            el.scaleSlider.value = state.scalePercent;
+            el.scaleInput.value = state.scalePercent;
+            el.scaleBadge.textContent = `${state.scalePercent}%`;
+            el.dimensionPreviewText.textContent =
+                `${state.origWidth}×${state.origHeight} → ${state.targetWidth}×${state.targetHeight} (${state.scalePercent}%)`;
+            markSettingsChanged();
+        });
+
+        // ==========================================
+        // 출력 포맷 선택 및 옵션 UI 업데이트
+        // ==========================================
+        const formatDescriptions = {
+            webp: 'WebP 포맷은 가벼운 용량과 뛰어난 화질을 제공합니다. 애니메이션 파일은 움직임을 그대로 유지한 애니메이션 WebP로 변환됩니다.',
+            gif: 'GIF 포맷은 움직이는 이미지(움짤)로 변환합니다. 프레임 속도와 프레임 스킵을 조절해 용량을 최적화할 수 있습니다.',
+            mp4: 'MP4 동영상 포맷으로 변환합니다. 동영상 인코딩 규격에 맞춰 가로·세로 픽셀이 짝수로 자동 보정됩니다.',
+            png: 'PNG 무손실 이미지 포맷으로 변환합니다. 투명 배경을 완벽하게 보존합니다.',
+            jpg: 'JPEG 포맷으로 변환합니다. 사진 및 일반 이미지 용량을 크게 줄이는 데 적합합니다.'
+        };
+
+        function selectOutputFormat(fmt) {
+            state.outputFormat = fmt;
+            el.formatBtns.forEach(btn => {
+                if (btn.dataset.format === fmt) {
+                    btn.className = 'format-btn active flex flex-col items-center justify-center p-2.5 rounded-xl border border-indigo-500 bg-indigo-500/15 text-white transition-all';
+                    btn.querySelector('span:last-child').className = 'text-[10px] text-indigo-300 mt-0.5';
+                } else {
+                    btn.className = 'format-btn flex flex-col items-center justify-center p-2.5 rounded-xl border border-studio-700 bg-studio-850 hover:bg-studio-800 text-zinc-300 transition-all';
+                    btn.querySelector('span:last-child').className = 'text-[10px] text-zinc-400 mt-0.5';
+                }
+            });
+
+            el.formatNoticeText.textContent = formatDescriptions[fmt] || '';
+
+            // 화질 슬라이더 표시 여부 (PNG는 무손실)
+            if (fmt === 'png') {
+                el.qualityControl.classList.add('hidden');
+            } else {
+                el.qualityControl.classList.remove('hidden');
+            }
+
+            // FPS 설정 표시 여부 (GIF, MP4 또는 애니메이션 미디어의 WebP 변환 시)
+            if (fmt === 'gif' || fmt === 'mp4' || (fmt === 'webp' && state.isAnimated)) {
+                el.fpsControl.classList.remove('hidden');
+            } else {
+                el.fpsControl.classList.add('hidden');
+            }
+
+            // GIF 전용 프레임 스킵 컨트롤 표시 여부
+            if (fmt === 'gif') {
+                el.frameSkipControl.classList.remove('hidden');
+            } else {
+                el.frameSkipControl.classList.add('hidden');
+            }
+        }
+
+        el.formatBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                selectOutputFormat(btn.dataset.format);
+                markSettingsChanged();
+            });
+        });
+
+        el.qualitySlider.addEventListener('input', (e) => {
+            const val = parseInt(e.target.value, 10);
+            state.quality = val / 100;
+            el.qualityValueText.textContent = `${val}%`;
+            markSettingsChanged();
+        });
+
+        el.fpsSelect.addEventListener('change', (e) => {
+            state.fps = parseInt(e.target.value, 10);
+            markSettingsChanged();
+        });
+
+        el.frameSkipSelect.addEventListener('change', (e) => {
+            const skip = parseInt(e.target.value, 10);
+            state.frameSkip = skip;
+            el.frameSkipBadge.textContent = skip === 0 ? '스킵 없음' : `${skip}프레임씩 건너뜀`;
+            markSettingsChanged();
+        });
+
+        // ==========================================
+        // 애니메이션 WebP 멀티프레임 조립기 (RIFF / VP8X / ANIM / ANMF)
+        // ==========================================
+        function parseSingleWebPBitstream(uint8) {
+            // RIFF .... WEBP 헤더 이후 청크 순회하여 VP8 / VP8L / ALPH 청크 추출
+            const view = new DataView(uint8.buffer, uint8.byteOffset, uint8.byteLength);
+            let offset = 12; // 'RIFF'(4) + size(4) + 'WEBP'(4)
+            const chunks = [];
+            let hasAlpha = false;
+
+            while (offset + 8 <= uint8.length) {
+                const fourCC = String.fromCharCode(
+                    uint8[offset], uint8[offset + 1], uint8[offset + 2], uint8[offset + 3]
+                );
+                const chunkSize = view.getUint32(offset + 4, true);
+                const paddedSize = chunkSize + (chunkSize % 2);
+                const end = Math.min(uint8.length, offset + 8 + paddedSize);
+
+                if (fourCC === 'ALPH') {
+                    hasAlpha = true;
+                    chunks.push(uint8.slice(offset, end));
+                } else if (fourCC === 'VP8 ' || fourCC === 'VP8L') {
+                    if (fourCC === 'VP8L') hasAlpha = true;
+                    chunks.push(uint8.slice(offset, end));
+                }
+                offset = end;
+            }
+
+            const totalLen = chunks.reduce((acc, c) => acc + c.length, 0);
+            const merged = new Uint8Array(totalLen);
+            let pos = 0;
+            for (const c of chunks) {
+                merged.set(c, pos);
+                pos += c.length;
+            }
+            return { bitstream: merged, hasAlpha };
+        }
+
+        function writeUint24LE(arr, offset, value) {
+            arr[offset] = value & 0xff;
+            arr[offset + 1] = (value >> 8) & 0xff;
+            arr[offset + 2] = (value >> 16) & 0xff;
+        }
+
+        async function encodeAnimatedWebP(frames, width, height, quality, onProgress) {
+            const encodedFrames = [];
+            let anyAlpha = false;
+
+            for (let i = 0; i < frames.length; i++) {
+                const singleBlob = await new Promise((resolve) => {
+                    frames[i].canvas.toBlob((b) => resolve(b), 'image/webp', quality);
+                });
+                const buf = new Uint8Array(await singleBlob.arrayBuffer());
+                const parsed = parseSingleWebPBitstream(buf);
+                if (parsed.hasAlpha) anyAlpha = true;
+                encodedFrames.push({
+                    bitstream: parsed.bitstream,
+                    delayMs: Math.max(10, Math.round(frames[i].delayMs))
+                });
+                if (onProgress) {
+                    onProgress((i + 1) / frames.length);
+                }
+            }
+
+            // VP8X 청크 (10바이트 payload): Flags(4) + CanvasWidth-1(3) + CanvasHeight-1(3)
+            const vp8xChunk = new Uint8Array(8 + 10);
+            vp8xChunk.set([0x56, 0x50, 0x38, 0x58]); // 'VP8X'
+            new DataView(vp8xChunk.buffer).setUint32(4, 10, true);
+            // Animation flag (bit 1 = 0x02), Alpha flag (bit 4 = 0x10)
+            vp8xChunk[8] = 0x02 | (anyAlpha ? 0x10 : 0x00);
+            writeUint24LE(vp8xChunk, 12, width - 1);
+            writeUint24LE(vp8xChunk, 15, height - 1);
+
+            // ANIM 청크 (6바이트 payload): BackgroundColor(4) + LoopCount(2, 0=무한반복)
+            const animChunk = new Uint8Array(8 + 6);
+            animChunk.set([0x41, 0x4e, 0x49, 0x4d]); // 'ANIM'
+            new DataView(animChunk.buffer).setUint32(4, 6, true);
+            // 기본 배경 투명(0x00000000), LoopCount = 0
+
+            // 각 프레임을 ANMF 청크로 패킹
+            const anmfChunks = encodedFrames.map((f) => {
+                const payloadSize = 16 + f.bitstream.length;
+                const paddedPayloadSize = payloadSize + (payloadSize % 2);
+                const chunk = new Uint8Array(8 + paddedPayloadSize);
+                chunk.set([0x41, 0x4e, 0x4d, 0x46]); // 'ANMF'
+                new DataView(chunk.buffer).setUint32(4, payloadSize, true);
+
+                // Frame X(3), Frame Y(3) = 0, 0
+                writeUint24LE(chunk, 14, width - 1);
+                writeUint24LE(chunk, 17, height - 1);
+                writeUint24LE(chunk, 20, f.delayMs);
+                // Flags: Disposal=1 (배경으로 지움, 0x01) + Alpha Blending=1 (덮어쓰기, 0x02) -> 0x03
+                chunk[23] = 0x03;
+
+                chunk.set(f.bitstream, 24);
+                return chunk;
+            });
+
+            const bodySize =
+                4 + // 'WEBP'
+                vp8xChunk.length +
+                animChunk.length +
+                anmfChunks.reduce((sum, c) => sum + c.length, 0);
+
+            const riffFile = new Uint8Array(8 + bodySize);
+            riffFile.set([0x52, 0x49, 0x46, 0x46]); // 'RIFF'
+            new DataView(riffFile.buffer).setUint32(4, bodySize, true);
+            riffFile.set([0x57, 0x45, 0x42, 0x50], 8); // 'WEBP'
+
+            let offset = 12;
+            riffFile.set(vp8xChunk, offset);
+            offset += vp8xChunk.length;
+            riffFile.set(animChunk, offset);
+            offset += animChunk.length;
+            for (const c of anmfChunks) {
+                riffFile.set(c, offset);
+                offset += c.length;
+            }
+
+            return new Blob([riffFile], { type: 'image/webp' });
+        }
+
+        // ==========================================
+        // 프레임 추출 엔진 (WebP / GIF / MP4 통합 지원 - 재변환 안정화)
+        // ==========================================
+        async function extractFramesFromSource(targetW, targetH, targetFps) {
+            const frames = []; // { canvas, delayMs }
+
+            // 케이스 A: MP4 / 비디오 파일에서 프레임 추출 (매번 독립된 fresh video 엘리먼트 생성)
+            if (state.fileExt === 'mp4' || state.fileType.startsWith('video/')) {
+                const video = document.createElement('video');
+                video.preload = 'auto';
+                video.muted = true;
+                video.playsInline = true;
+                const tempVideoUrl = URL.createObjectURL(state.file);
+                video.src = tempVideoUrl;
+
+                try {
+                    await new Promise((res, rej) => {
+                        const onReady = () => {
+                            cleanup();
+                            res();
+                        };
+                        const onErr = () => {
+                            cleanup();
+                            rej(new Error('비디오 메타데이터를 읽을 수 없습니다.'));
+                        };
+                        const cleanup = () => {
+                            video.removeEventListener('loadeddata', onReady);
+                            video.removeEventListener('error', onErr);
+                        };
+                        if (video.readyState >= 2) {
+                            res();
+                        } else {
+                            video.addEventListener('loadeddata', onReady);
+                            video.addEventListener('error', onErr);
+                        }
+                    });
+
+                    const duration = Math.min(video.duration || 3, 15); // 최대 15초
+                    const interval = 1 / targetFps;
+                    const totalFrames = Math.max(1, Math.floor(duration * targetFps));
+
+                    for (let i = 0; i < totalFrames; i++) {
+                        const targetTime = Math.min(Math.max(0, duration - 0.02), i * interval);
+
+                        // currentTime이 이미 동일 위치에 있는 경우 seeked 이벤트가 발생하지 않는 브라우저 버그 방지
+                        if (Math.abs(video.currentTime - targetTime) > 0.001) {
+                            await new Promise((res) => {
+                                let settled = false;
+                                const finish = () => {
+                                    if (settled) return;
+                                    settled = true;
+                                    video.removeEventListener('seeked', finish);
+                                    res();
+                                };
+                                video.addEventListener('seeked', finish);
+                                video.currentTime = targetTime;
+                                // 혹시 모를 seek 지연 대비 안전 타이머 (800ms)
+                                setTimeout(finish, 800);
+                            });
+                        }
+
+                        const c = document.createElement('canvas');
+                        c.width = targetW;
+                        c.height = targetH;
+                        const ctx = c.getContext('2d');
+                        ctx.imageSmoothingEnabled = true;
+                        ctx.imageSmoothingQuality = 'high';
+                        ctx.drawImage(video, 0, 0, targetW, targetH);
+
+                        frames.push({ canvas: c, delayMs: Math.round(interval * 1000) });
+                        updateProgress((i / totalFrames) * 50, `비디오 프레임 추출 중 (${i + 1}/${totalFrames})`);
+                    }
+                    return frames;
+                } finally {
+                    video.pause();
+                    video.removeAttribute('src');
+                    video.load();
+                    URL.revokeObjectURL(tempVideoUrl);
+                }
+            }
+
+            // 케이스 B: 애니메이션 GIF / WebP (매 호출마다 새로운 ImageDecoder 인스턴스 생성)
+            if (state.isAnimated && 'ImageDecoder' in window) {
+                let decoder = null;
+                try {
+                    const buffer = await state.file.arrayBuffer();
+                    decoder = new ImageDecoder({ data: buffer, type: state.fileType });
+                    await decoder.tracks.ready;
+                    const track = decoder.tracks.selectedTrack;
+                    const count = Math.min(track ? track.frameCount : 1, 240);
+
+                    for (let i = 0; i < count; i++) {
+                        const result = await decoder.decode({ frameIndex: i });
+                        const videoFrame = result.image;
+                        const delayMs = videoFrame.duration
+                            ? Math.max(20, Math.round(videoFrame.duration / 1000))
+                            : Math.round(1000 / targetFps);
+
+                        const c = document.createElement('canvas');
+                        c.width = targetW;
+                        c.height = targetH;
+                        const ctx = c.getContext('2d');
+                        ctx.imageSmoothingEnabled = true;
+                        ctx.imageSmoothingQuality = 'high';
+                        ctx.drawImage(videoFrame, 0, 0, targetW, targetH);
+                        videoFrame.close();
+
+                        frames.push({ canvas: c, delayMs });
+                        updateProgress((i / count) * 50, `애니메이션 프레임 디코딩 중 (${i + 1}/${count})`);
+                    }
+                    if (frames.length > 0) return frames;
+                } catch (err) {
+                    console.warn('ImageDecoder 디코딩 폴백:', err);
+                } finally {
+                    if (decoder) {
+                        try { decoder.close(); } catch (_) {}
+                    }
+                }
+            }
+
+            // 케이스 C: 단일 정지 이미지 또는 ImageDecoder 미지원 환경 폴백
+            const freshImg = new Image();
+            freshImg.src = state.origUrl;
+            if (!freshImg.complete) {
+                await new Promise((res, rej) => {
+                    freshImg.onload = res;
+                    freshImg.onerror = rej;
+                });
+            }
+
+            const c = document.createElement('canvas');
+            c.width = targetW;
+            c.height = targetH;
+            const ctx = c.getContext('2d');
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(freshImg, 0, 0, targetW, targetH);
+
+            frames.push({ canvas: c, delayMs: Math.round(1000 / targetFps) });
+            updateProgress(50, '단일 프레임 추출 완료');
+            return frames;
+        }
+
+        // GIF 프레임 스킵 적용 및 건너뛴 프레임 재생 시간 자동 합산
+        function applyFrameSkipWithDelayCompensation(frames, skipCount) {
+            if (!skipCount || skipCount <= 0 || frames.length <= 1) {
+                return frames;
+            }
+            const step = skipCount + 1;
+            const result = [];
+            for (let i = 0; i < frames.length; i += step) {
+                let totalDelay = 0;
+                for (let j = i; j < Math.min(i + step, frames.length); j++) {
+                    totalDelay += frames[j].delayMs;
+                }
+                result.push({
+                    canvas: frames[i].canvas,
+                    delayMs: Math.max(20, totalDelay)
+                });
+            }
+            return result;
+        }
+
+        // ==========================================
+        // 메인 변환 실행 함수
+        // ==========================================
+        async function convertMedia() {
+            if (!state.file || state.isConverting) return;
+
+            state.isConverting = true;
+            el.convertBtn.disabled = true;
+            el.convertBtn.classList.add('opacity-60', 'cursor-not-allowed');
+            el.staleResultNotice.classList.add('hidden');
+            updateProgress(5, '변환 준비 중...');
+
+            let outW = Math.max(2, Math.round(state.targetWidth));
+            let outH = Math.max(2, Math.round(state.targetHeight));
+
+            // MP4 인코딩 시 짝수 해상도 보정
+            if (state.outputFormat === 'mp4') {
+                if (outW % 2 !== 0) outW += 1;
+                if (outH % 2 !== 0) outH += 1;
+            }
+
+            const actualExt = state.outputFormat;
+            let outputBlob = null;
+
+            try {
+                // 1) WebP 포맷 출력 (원본이 애니메이션이면 애니메이션 WebP로 조립, 아니면 정적 WebP)
+                if (state.outputFormat === 'webp') {
+                    if (state.isAnimated) {
+                        const frames = await extractFramesFromSource(outW, outH, state.fps);
+                        if (frames.length > 1) {
+                            updateProgress(55, `애니메이션 WebP 인코딩 준비 중 (총 ${frames.length}프레임)...`);
+                            outputBlob = await encodeAnimatedWebP(frames, outW, outH, state.quality, (p) => {
+                                updateProgress(55 + p * 45, `애니메이션 WebP 프레임 조립 중 (${Math.round(p * 100)}%)`);
+                            });
+                        }
+                    }
+
+                    // 단일 프레임이거나 정적 이미지인 경우 일반 WebP 변환
+                    if (!outputBlob) {
+                        const canvas = document.createElement('canvas');
+                        canvas.width = outW;
+                        canvas.height = outH;
+                        const ctx = canvas.getContext('2d');
+                        ctx.imageSmoothingEnabled = true;
+                        ctx.imageSmoothingQuality = 'high';
+
+                        const freshOrigUrl = URL.createObjectURL(state.file);
+                        try {
+                            const freshImg = new Image();
+                            freshImg.src = freshOrigUrl;
+                            await new Promise((res, rej) => {
+                                freshImg.onload = res;
+                                freshImg.onerror = rej;
+                            });
+                            ctx.drawImage(freshImg, 0, 0, outW, outH);
+                        } finally {
+                            URL.revokeObjectURL(freshOrigUrl);
+                        }
+
+                        updateProgress(65, 'WEBP 인코딩 중...');
+                        outputBlob = await new Promise((resolve) => {
+                            canvas.toBlob((blob) => resolve(blob), 'image/webp', state.quality);
+                        });
+                    }
+                }
+                // 2) 정적 이미지 포맷 출력 (PNG, JPEG) - 매번 독립 캔버스 사용
+                else if (['png', 'jpg'].includes(state.outputFormat)) {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = outW;
+                    canvas.height = outH;
+                    const ctx = canvas.getContext('2d');
+                    ctx.imageSmoothingEnabled = true;
+                    ctx.imageSmoothingQuality = 'high';
+
+                    if (state.outputFormat === 'jpg') {
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(0, 0, outW, outH);
+                    }
+
+                    if (state.fileExt === 'mp4' || state.fileType.startsWith('video/')) {
+                        // 항상 업로드된 원본 MP4 파일(state.file)에서 직접 프레임을 캡처
+                        const tempUrl = URL.createObjectURL(state.file);
+                        const tempVideo = document.createElement('video');
+                        tempVideo.preload = 'auto';
+                        tempVideo.muted = true;
+                        tempVideo.playsInline = true;
+                        tempVideo.src = tempUrl;
+                        try {
+                            await new Promise((res, rej) => {
+                                tempVideo.onloadeddata = () => res();
+                                tempVideo.onerror = () => rej(new Error('원본 비디오 로드 실패'));
+                            });
+                            ctx.drawImage(tempVideo, 0, 0, outW, outH);
+                        } finally {
+                            tempVideo.pause();
+                            tempVideo.removeAttribute('src');
+                            tempVideo.load();
+                            URL.revokeObjectURL(tempUrl);
+                        }
+                    } else {
+                        // 항상 업로드된 원본 이미지 파일(state.file)에서 새 Blob URL을 생성해 로드
+                        const freshOrigUrl = URL.createObjectURL(state.file);
+                        try {
+                            const freshImg = new Image();
+                            freshImg.src = freshOrigUrl;
+                            await new Promise((res, rej) => {
+                                freshImg.onload = res;
+                                freshImg.onerror = rej;
+                            });
+                            ctx.drawImage(freshImg, 0, 0, outW, outH);
+                        } finally {
+                            URL.revokeObjectURL(freshOrigUrl);
+                        }
+                    }
+
+                    updateProgress(65, `${state.outputFormat.toUpperCase()} 인코딩 중...`);
+
+                    const mimeMap = {
+                        png: 'image/png',
+                        jpg: 'image/jpeg'
+                    };
+
+                    outputBlob = await new Promise((resolve) => {
+                        canvas.toBlob((blob) => resolve(blob), mimeMap[state.outputFormat], state.quality);
+                    });
+                }
+                // 3) GIF 포맷 출력 (gif.js + 프레임 스킵 딜레이 합산)
+                else if (state.outputFormat === 'gif') {
+                    const rawFrames = await extractFramesFromSource(outW, outH, state.fps);
+                    const frames = applyFrameSkipWithDelayCompensation(rawFrames, state.frameSkip);
+
+                    updateProgress(55, `GIF 인코딩 준비 중 (총 ${frames.length}프레임)...`);
+
+                    const workerUrl = await getGifWorkerUrl();
+                    const gifQuality = Math.max(1, Math.round(30 - state.quality * 25));
+
+                    outputBlob = await new Promise((resolve, reject) => {
+                        const gif = new GIF({
+                            workers: 2,
+                            quality: gifQuality,
+                            width: outW,
+                            height: outH,
+                            workerScript: workerUrl
+                        });
+
+                        frames.forEach((f) => {
+                            gif.addFrame(f.canvas, { delay: f.delayMs, copy: true });
+                        });
+
+                        gif.on('progress', (p) => {
+                            updateProgress(55 + p * 45, `GIF 압축 인코딩 중 (${Math.round(p * 100)}%)`);
+                        });
+
+                        gif.on('finished', (blob) => resolve(blob));
+                        gif.on('abort', () => reject(new Error('GIF 변환이 중단되었습니다.')));
+                        gif.render();
+                    });
+                }
+                // 3) MP4 동영상 포맷 출력 (매번 새로운 캔버스 & 스트림 생성)
+                else if (state.outputFormat === 'mp4') {
+                    const frames = await extractFramesFromSource(outW, outH, state.fps);
+                    updateProgress(55, '동영상 스트림 인코딩 중...');
+
+                    const canvas = document.createElement('canvas');
+                    canvas.width = outW;
+                    canvas.height = outH;
+                    const ctx = canvas.getContext('2d');
+
+                    const mimeCandidates = [
+                        'video/mp4;codecs=avc1',
+                        'video/mp4',
+                        'video/webm;codecs=vp9',
+                        'video/webm'
+                    ];
+                    const supportedMime = mimeCandidates.find(m => MediaRecorder.isTypeSupported(m)) || '';
+
+                    if (!supportedMime) {
+                        throw new Error('현재 브라우저에서 동영상 녹화 인코딩을 지원하지 않습니다.');
+                    }
+
+                    if (!supportedMime.includes('mp4')) {
+                        showToast('브라우저 코덱 제약으로 호환 비디오(.mp4) 컨테이너로 인코딩됩니다.', 'info');
+                    }
+
+                    const stream = canvas.captureStream(state.fps);
+                    const bitrate = Math.round(outW * outH * state.fps * 0.15 * (0.4 + state.quality));
+                    const recorder = new MediaRecorder(stream, {
+                        mimeType: supportedMime,
+                        videoBitsPerSecond: Math.max(500000, bitrate)
+                    });
+
+                    const chunks = [];
+                    recorder.ondataavailable = (e) => {
+                        if (e.data && e.data.size > 0) chunks.push(e.data);
+                    };
+
+                    const recordingDone = new Promise((resolve) => {
+                        recorder.onstop = () => {
+                            stream.getTracks().forEach(t => t.stop());
+                            resolve(new Blob(chunks, { type: 'video/mp4' }));
+                        };
+                    });
+
+                    recorder.start();
+
+                    const playFrames = frames.length === 1
+                        ? Array.from({ length: state.fps * 2 }, () => ({ canvas: frames[0].canvas, delayMs: Math.round(1000 / state.fps) }))
+                        : frames;
+
+                    for (let i = 0; i < playFrames.length; i++) {
+                        ctx.clearRect(0, 0, outW, outH);
+                        ctx.drawImage(playFrames[i].canvas, 0, 0, outW, outH);
+                        updateProgress(55 + ((i + 1) / playFrames.length) * 42, `MP4 프레임 기록 중 (${i + 1}/${playFrames.length})`);
+                        await new Promise(r => setTimeout(r, playFrames[i].delayMs));
+                    }
+
+                    recorder.stop();
+                    outputBlob = await recordingDone;
+                }
+
+                if (!outputBlob) {
+                    throw new Error('변환된 파일 생성에 실패했습니다.');
+                }
+
+                updateProgress(100, '변환 완료!');
+
+                // 이전 결과 미디어 요소 및 Blob URL 완전 초기화 후 새 결과 바인딩
+                el.resVideoPreview.pause();
+                el.resVideoPreview.removeAttribute('src');
+                el.resVideoPreview.load();
+                el.resImgPreview.removeAttribute('src');
+
+                if (state.resultUrl) {
+                    URL.revokeObjectURL(state.resultUrl);
+                }
+
+                state.resultBlob = outputBlob;
+                state.resultUrl = URL.createObjectURL(outputBlob);
+                state.hasConvertedOnce = true;
+
+                const baseName = state.fileName.replace(/\.[^/.]+$/, '');
+                const skipTag = (actualExt === 'gif' && state.frameSkip > 0) ? `_skip${state.frameSkip}` : '';
+                state.resultFileName = `${baseName}_${outW}x${outH}${skipTag}.${actualExt}`;
+
+                renderResultPreview(outW, outH, outputBlob.size, actualExt);
+                el.convertBtnText.textContent = '선택한 설정으로 변환하기';
+                showToast('파일 변환이 완료되었습니다!', 'success');
+
+            } catch (err) {
+                console.error(err);
+                showToast(err.message || '변환 중 오류가 발생했습니다.', 'error');
+                el.progressContainer.classList.add('hidden');
+            } finally {
+                state.isConverting = false;
+                el.convertBtn.disabled = false;
+                el.convertBtn.classList.remove('opacity-60', 'cursor-not-allowed');
+            }
+        }
+
+        el.convertBtn.addEventListener('click', convertMedia);
+
+        // ==========================================
+        // 변환 결과 미리보기 및 다운로드 바인딩
+        // ==========================================
+        function renderResultPreview(outW, outH, newSize, ext) {
+            if (ext === 'mp4') {
+                el.resVideoPreview.src = state.resultUrl;
+                el.resVideoPreview.classList.remove('hidden');
+                el.resImgPreview.classList.add('hidden');
+            } else {
+                el.resImgPreview.src = state.resultUrl;
+                el.resImgPreview.classList.remove('hidden');
+                el.resVideoPreview.classList.add('hidden');
+            }
+
+            // 결과 탭으로 자동 전환
+            switchPreviewTab('result');
+
+            // 결과 정보 업데이트
+            el.resultFooter.classList.remove('hidden');
+            el.resFormatTag.textContent = ext.toUpperCase();
+            el.resDimensions.textContent = `${outW} × ${outH} px`;
+            el.resFileSize.textContent = formatBytes(newSize);
+            el.resFileNameText.textContent = state.resultFileName;
+
+            // 용량 증감률 계산
+            const origSize = state.file.size;
+            const diffPercent = ((newSize - origSize) / origSize) * 100;
+            if (diffPercent <= 0) {
+                el.resSavingsBadge.textContent = `${Math.abs(diffPercent).toFixed(1)}% 용량 감소`;
+                el.resSavingsBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+            } else {
+                el.resSavingsBadge.textContent = `+${diffPercent.toFixed(1)}% 증가`;
+                el.resSavingsBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30';
+            }
+
+            // 다운로드 링크 설정
+            el.downloadBtn.href = state.resultUrl;
+            el.downloadBtn.download = state.resultFileName;
+        }
+
+        // ==========================================
+        // 미리보기 탭 전환 (변환 결과 vs 원본)
+        // ==========================================
+        function switchPreviewTab(tab) {
+            if (tab === 'result') {
+                if (!state.resultUrl) {
+                    showToast('먼저 변환을 실행하면 결과 미리보기를 확인할 수 있습니다.', 'info');
+                    return;
+                }
+                el.tabResultBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-studio-800 text-white transition-colors';
+                el.tabOriginalBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 transition-colors';
+                el.resultViewer.classList.remove('hidden');
+                el.originalViewer.classList.add('hidden');
+                el.previewBadge.textContent = `변환 결과 (${state.resultFileName})`;
+            } else {
+                el.tabOriginalBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-studio-800 text-white transition-colors';
+                el.tabResultBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 transition-colors';
+                el.originalViewer.classList.remove('hidden');
+                el.resultViewer.classList.add('hidden');
+                el.previewBadge.textContent = state.resultUrl
+                    ? `원본 (${state.origWidth}×${state.origHeight})`
+                    : '변환 전 (원본 표시 중)';
+            }
+        }
+
+        el.tabResultBtn.addEventListener('click', () => switchPreviewTab('result'));
+        el.tabOriginalBtn.addEventListener('click', () => switchPreviewTab('original'));
+    </script>
+</body>
+</html>
