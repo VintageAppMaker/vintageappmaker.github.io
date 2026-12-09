@@ -1,0 +1,16 @@
+{
+  "id": "/apps/whiteboard/",
+  "name": "생각정리 화이트보드",
+  "short_name": "화이트보드",
+  "description": "아이디어를 자유롭게 배치하고 연결하는 생각정리 화이트보드",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f8f5eb",
+  "theme_color": "#f8f5eb",
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
