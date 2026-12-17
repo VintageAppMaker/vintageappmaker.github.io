@@ -1,0 +1,15 @@
+{
+  "id": "./",
+  "name": "생각정리연필 · 칸반",
+  "short_name": "칸반",
+  "description": "생각을 정리하는 종이와 연필 감성의 칸반 보드",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f5ee",
+  "theme_color": "#236555",
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
