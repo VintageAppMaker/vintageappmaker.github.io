@@ -1,0 +1,15 @@
+{
+  "id": "./",
+  "name": "하루 한 줄 · 불렛저널",
+  "short_name": "하루 한 줄",
+  "description": "하루 한 줄씩 기록하는 오프라인 불렛저널",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#e3e4e4",
+  "theme_color": "#e3e4e4",
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
