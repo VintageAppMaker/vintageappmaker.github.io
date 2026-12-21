@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>카툰 렌더링 & 지그소 퍼즐 메이커</title>
+    <!-- Tailwind CSS 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (Pretendard/Inter) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            overscroll-behavior: none;
+        }
+        /* 퍼즐 캔버스 컨테이너 스타일 */
+        #puzzle-container {
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        /* 커스텀 스크롤바 */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- 헤더 -->
+    <header class="bg-white shadow-sm sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center text-white shadow-md">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 4a2 2 0 114 0v1a1 1 0 001 1h3a1 1 0 011 1v3a1 1 0 01-1 1h-1a2 2 0 100 4h1a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 01-1-1v-1a2 2 0 10-4 0v1a1 1 0 01-1 1H7a1 1 0 01-1-1v-3a1 1 0 00-1-1H4a2 2 0 110-4h1a1 1 0 001-1V7a1 1 0 011-1h3a1 1 0 001-1V4z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-slate-900">카툰 퍼즐 메이커</h1>
+                    <p class="text-xs text-slate-500">이미지 최적화(WebP) · 카툰 렌더링 · 지그소 퍼즐</p>
+                </div>
+            </div>
+            
+            <!-- 상단 액션 버튼 -->
+            <div class="flex items-center gap-2">
+                <label class="cursor-pointer bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2.5 rounded-xl transition shadow-sm flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                    이미지 업로드
+                    <input type="file" id="image-upload" accept="image/*" class="hidden">
+                </label>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 컨텐츠 -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        
+        <!-- 커스텀 알림/메시지 박스 -->
+        <div id="toast-message" class="hidden fixed bottom-6 right-6 z-50 bg-slate-900 text-white px-5 py-3 rounded-xl shadow-lg text-sm font-medium transition-all transform translate-y-2 opacity-0 flex items-center gap-2">
+            <span id="toast-text">알림 메시지</span>
+        </div>
+
+        <!-- 1단계: 업로드 안내 (초기 화면) -->
+        <div id="upload-placeholder" class="bg-white rounded-2xl border-2 border-dashed border-slate-300 p-12 text-center flex flex-col items-center justify-center min-h-[400px] transition hover:border-indigo-400">
+            <div class="w-20 h-20 bg-indigo-50 text-indigo-500 rounded-full flex items-center justify-center mb-4">
+                <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+            </div>
+            <h2 class="text-xl font-bold text-slate-800 mb-2">이미지를 업로드해 주세요</h2>
+            <p class="text-slate-500 max-w-md mb-6 text-sm">
+                사진을 올리면 웹용 저용량(WebP)으로 자동 압축하고, 멋진 카툰 스타일로 변환하여 바로 지그소 퍼즐을 만들 수 있습니다.
+            </p>
+            <label class="cursor-pointer bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-6 py-3 rounded-xl transition shadow-md">
+                내 기기에서 이미지 선택
+                <input type="file" id="image-upload-main" accept="image/*" class="hidden">
+            </label>
+        </div>
+
+        <!-- 작업 영역 (이미지 업로드 후 표시) -->
+        <div id="workspace" class="hidden space-y-6">
+            
+            <!-- 탭 전환 -->
+            <div class="flex bg-white p-1.5 rounded-2xl shadow-sm w-fit border border-slate-200">
+                <button id="tab-edit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 text-white transition">
+                    1. 카툰 렌더링 & 최적화
+                </button>
+                <button id="tab-puzzle" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+                    2. 지그소 퍼즐 플레이
+                </button>
+            </div>
+
+            <!-- 패널 1: 카툰 렌더링 & 최적화 -->
+            <div id="panel-edit" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- 왼쪽: 설정 컨트롤 -->
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-6 h-fit">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-800 mb-1">카툰 렌더링 설정</h3>
+                        <p class="text-xs text-slate-500">색상을 단순화하고 윤곽선을 강조합니다.</p>
+                    </div>
+
+                    <div class="space-y-4">
+                        <!-- 색상 단계 (양자화) -->
+                        <div>
+                            <div class="flex justify-between text-sm font-medium mb-1">
+                                <span>색상 단계 (단순화)</span>
+                                <span id="val-colors" class="text-indigo-600 font-bold">6단계</span>
+                            </div>
+                            <input type="range" id="ctrl-colors" min="3" max="12" value="6" class="w-full accent-indigo-600">
+                        </div>
+
+                        <!-- 윤곽선 강도 -->
+                        <div>
+                            <div class="flex justify-between text-sm font-medium mb-1">
+                                <span>윤곽선(엣지) 강도</span>
+                                <span id="val-edge" class="text-indigo-600 font-bold">보통</span>
+                            </div>
+                            <input type="range" id="ctrl-edge" min="0" max="100" value="45" class="w-full accent-indigo-600">
+                        </div>
+
+                        <!-- 웹 최적화 해상도 -->
+                        <div>
+                            <div class="flex justify-between text-sm font-medium mb-1">
+                                <span>최대 가로 너비 (저용량)</span>
+                                <span id="val-width" class="text-indigo-600 font-bold">800px</span>
+                            </div>
+                            <input type="range" id="ctrl-width" min="400" max="1200" step="100" value="800" class="w-full accent-indigo-600">
+                        </div>
+
+                        <!-- WebP 압축 품질 -->
+                        <div>
+                            <div class="flex justify-between text-sm font-medium mb-1">
+                                <span>WebP 압축 품질</span>
+                                <span id="val-quality" class="text-indigo-600 font-bold">75%</span>
+                            </div>
+                            <input type="range" id="ctrl-quality" min="30" max="95" step="5" value="75" class="w-full accent-indigo-600">
+                        </div>
+                    </div>
+
+                    <!-- 용량 비교 정보 -->
+                    <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-2 text-sm">
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">원본 용량:</span>
+                            <span id="info-orig-size" class="font-semibold text-slate-700">-</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">WebP 변환 용량:</span>
+                            <span id="info-new-size" class="font-bold text-emerald-600">-</span>
+                        </div>
+                        <div class="flex justify-between pt-2 border-t border-slate-200">
+                            <span class="text-slate-500">용량 절감률:</span>
+                            <span id="info-saved" class="font-bold text-indigo-600">-</span>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col gap-2 pt-2">
+                        <button id="btn-download-webp" class="w-full py-2.5 px-4 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                            카툰 WebP 이미지 저장
+                        </button>
+                        <button id="btn-go-puzzle" class="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-bold transition shadow-md flex items-center justify-center gap-2">
+                            이 이미지로 퍼즐 만들기 →
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 오른쪽: 미리보기 캔버스 -->
+                <div class="lg:col-span-2 bg-white rounded-2xl p-6 shadow-sm border border-slate-200 flex flex-col items-center justify-center">
+                    <div class="w-full flex justify-between items-center mb-3">
+                        <span class="text-sm font-semibold text-slate-600">카툰 렌더링 미리보기</span>
+                        <span id="loading-indicator" class="hidden text-xs font-medium text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full animate-pulse">
+                            렌더링 처리 중...
+                        </span>
+                    </div>
+                    <div class="relative w-full flex items-center justify-center bg-slate-100 rounded-xl overflow-hidden min-h-[300px] border border-slate-200">
+                        <canvas id="cartoon-canvas" class="max-w-full max-h-[600px] object-contain"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 패널 2: 지그소 퍼즐 플레이 -->
+            <div id="panel-puzzle" class="hidden space-y-4">
+                <!-- 퍼즐 게임 보드 -->
+                <div id="puzzle-container" class="relative w-full bg-slate-800 rounded-2xl shadow-inner overflow-hidden flex items-center justify-center border-4 border-slate-700" style="height: 75vh; min-height: 480px;">
+                    <canvas id="puzzle-canvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+                    
+                    <!-- 우측 상단 반투명 HUD (퍼즐 조각 정보, 타임, 설정 플로팅 버튼) -->
+                    <div class="absolute top-4 right-4 z-10 flex items-center gap-2 pointer-events-none">
+                        <div class="bg-slate-900/55 backdrop-blur-md text-white/95 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold border border-white/15 shadow-sm">
+                            조각 <span id="puzzle-progress" class="text-indigo-300 font-bold">0 / 16</span>
+                        </div>
+                        <div id="puzzle-timer" class="bg-slate-900/55 backdrop-blur-md text-white/95 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-mono font-bold border border-white/15 shadow-sm">
+                            00:00
+                        </div>
+                        <button id="btn-export-html-quick" aria-label="단독 HTML 내보내기" title="단독 HTML 내보내기" class="pointer-events-auto bg-emerald-600/85 hover:bg-emerald-600 backdrop-blur-md text-white px-2.5 py-2 rounded-xl border border-white/20 shadow-lg transition transform active:scale-95 flex items-center gap-1.5 text-xs sm:text-sm font-semibold">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                            <span class="hidden sm:inline">HTML 내보내기</span>
+                        </button>
+                        <button id="btn-open-settings" aria-label="퍼즐 설정 열기" class="pointer-events-auto bg-indigo-600/85 hover:bg-indigo-600 backdrop-blur-md text-white p-2 rounded-xl border border-white/20 shadow-lg transition transform active:scale-95">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- 완성 축하 오버레이 -->
+                    <div id="puzzle-win-overlay" class="hidden absolute inset-0 bg-slate-900/75 backdrop-blur-sm flex flex-col items-center justify-center text-white z-20 p-6 text-center">
+                        <div class="text-6xl mb-4 animate-bounce">🎉</div>
+                        <h2 class="text-3xl font-bold mb-2">퍼즐 완성!</h2>
+                        <p class="text-slate-200 mb-6 text-lg">걸린 시간: <span id="win-time" class="font-bold text-amber-400">00:00</span></p>
+                        <button id="btn-play-again" class="bg-indigo-500 hover:bg-indigo-600 text-white font-bold px-8 py-3 rounded-xl shadow-lg transition transform hover:scale-105">
+                            다시 도전하기
+                        </button>
+                    </div>
+
+                    <!-- 퍼즐 설정 바텀 시트 (배경 딤드) -->
+                    <div id="settings-backdrop" class="hidden absolute inset-0 bg-slate-900/50 backdrop-blur-[2px] z-30 transition-opacity opacity-0"></div>
+                    
+                    <!-- 퍼즐 설정 바텀 시트 본체 -->
+                    <div id="settings-sheet" class="absolute inset-x-0 bottom-0 z-40 bg-white rounded-t-3xl shadow-2xl p-6 max-h-[85vh] overflow-y-auto overscroll-contain touch-pan-y transform translate-y-full transition-transform duration-300 ease-out" style="touch-action: pan-y;">
+                        <div class="w-12 h-1.5 bg-slate-300 rounded-full mx-auto mb-5"></div>
+                        <div class="flex items-center justify-between mb-5">
+                            <h3 class="text-lg font-bold text-slate-800">퍼즐 설정</h3>
+                            <button id="btn-close-settings" class="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg hover:bg-slate-100 transition">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                            </button>
+                        </div>
+                        <div class="space-y-4">
+                            <div>
+                                <label for="puzzle-grid" class="block text-sm font-semibold text-slate-700 mb-1.5">퍼즐 난이도</label>
+                                <select id="puzzle-grid" class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-sm rounded-xl px-4 py-3 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                    <option value="3">3 x 3 (9조각 - 쉬움)</option>
+                                    <option value="4" selected>4 x 4 (16조각 - 보통)</option>
+                                    <option value="5">5 x 5 (25조각 - 어려움)</option>
+                                    <option value="6">6 x 6 (36조각 - 전문가)</option>
+                                </select>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2">
+                                <button id="btn-shuffle-puzzle" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-4 py-3 rounded-xl transition shadow-sm">
+                                    새로 섞기 / 시작
+                                </button>
+                                <button id="btn-toggle-hint" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold px-4 py-3 rounded-xl transition">
+                                    배경 힌트 켜기/끄기
+                                </button>
+                                <button id="btn-export-html" class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-4 py-3 rounded-xl transition shadow-sm flex items-center justify-center gap-1.5">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                                    단독 HTML 내보내기
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <p class="text-xs text-slate-500 text-center">
+                    💡 팁: 퍼즐 조각을 마우스나 터치로 드래그하여 올바른 위치 근처로 옮기면 자동으로 착! 달라붙습니다.
+                </p>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        // --- 전역 상태 변수 ---
+        let originalImage = null;
+        let originalFileSize = 0;
+        let processedWebPBlob = null;
+        let processedImageObj = null; // 퍼즐에서 사용할 최종 카툰 이미지 객체
+
+        // DOM 요소 참조
+        const uploadInputHeader = document.getElementById('image-upload');
+        const uploadInputMain = document.getElementById('image-upload-main');
+        const uploadPlaceholder = document.getElementById('upload-placeholder');
+        const workspace = document.getElementById('workspace');
+        const cartoonCanvas = document.getElementById('cartoon-canvas');
+        const cCtx = cartoonCanvas.getContext('2d', { willReadFrequently: true });
+
+        // 컨트롤 요소
+        const ctrlColors = document.getElementById('ctrl-colors');
+        const ctrlEdge = document.getElementById('ctrl-edge');
+        const ctrlWidth = document.getElementById('ctrl-width');
+        const ctrlQuality = document.getElementById('ctrl-quality');
+
+        // 탭 요소
+        const tabEdit = document.getElementById('tab-edit');
+        const tabPuzzle = document.getElementById('tab-puzzle');
+        const panelEdit = document.getElementById('panel-edit');
+        const panelPuzzle = document.getElementById('panel-puzzle');
+
+        // 토스트 알림 함수 (alert 대체)
+        function showToast(message) {
+            const toast = document.getElementById('toast-message');
+            const toastText = document.getElementById('toast-text');
+            toastText.textContent = message;
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            }, 10);
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.classList.add('hidden'), 300);
+            }, 2500);
+        }
+
+        // 파일 용량 포맷팅
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+        }
+
+        // --- 이미지 업로드 처리 ---
+        function handleFileUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            if (!file.type.startsWith('image/')) {
+                showToast('이미지 파일만 업로드할 수 있습니다.');
+                return;
+            }
+
+            originalFileSize = file.size;
+            document.getElementById('info-orig-size').textContent = formatBytes(originalFileSize);
+
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const img = new Image();
+                img.onload = function() {
+                    originalImage = img;
+                    uploadPlaceholder.classList.add('hidden');
+                    workspace.classList.remove('hidden');
+                    switchTab('edit');
+                    applyCartoonEffect();
+                    showToast('이미지가 업로드되었습니다! 카툰 렌더링을 적용합니다.');
+                };
+                img.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        uploadInputHeader.addEventListener('change', handleFileUpload);
+        uploadInputMain.addEventListener('change', handleFileUpload);
+
+        // --- 탭 전환 ---
+        function switchTab(tab) {
+            if (tab === 'edit') {
+                tabEdit.className = 'px-5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 text-white transition';
+                tabPuzzle.className = 'px-5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition';
+                panelEdit.classList.remove('hidden');
+                panelPuzzle.classList.add('hidden');
+            } else {
+                tabPuzzle.className = 'px-5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 text-white transition';
+                tabEdit.className = 'px-5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition';
+                panelEdit.classList.add('hidden');
+                panelPuzzle.classList.remove('hidden');
+                initPuzzle();
+            }
+        }
+
+        tabEdit.addEventListener('click', () => switchTab('edit'));
+        tabPuzzle.addEventListener('click', () => switchTab('puzzle'));
+        document.getElementById('btn-go-puzzle').addEventListener('click', () => switchTab('puzzle'));
+
+        // --- 카툰 렌더링 알고리즘 (색상 양자화 + Sobel 엣지 검출) ---
+        let renderTimeout;
+        function scheduleRender() {
+            document.getElementById('val-colors').textContent = `${ctrlColors.value}단계`;
+            const edgeVal = parseInt(ctrlEdge.value);
+            document.getElementById('val-edge').textContent = edgeVal === 0 ? '없음' : (edgeVal < 40 ? '약함' : (edgeVal < 70 ? '보통' : '강함'));
+            document.getElementById('val-width').textContent = `${ctrlWidth.value}px`;
+            document.getElementById('val-quality').textContent = `${ctrlQuality.value}%`;
+
+            clearTimeout(renderTimeout);
+            document.getElementById('loading-indicator').classList.remove('hidden');
+            renderTimeout = setTimeout(applyCartoonEffect, 120);
+        }
+
+        ctrlColors.addEventListener('input', scheduleRender);
+        ctrlEdge.addEventListener('input', scheduleRender);
+        ctrlWidth.addEventListener('input', scheduleRender);
+        ctrlQuality.addEventListener('input', scheduleRender);
+
+        function applyCartoonEffect() {
+            if (!originalImage) return;
+
+            const maxWidth = parseInt(ctrlWidth.value);
+            const colorLevels = parseInt(ctrlColors.value);
+            const edgeStrength = parseInt(ctrlEdge.value);
+            const quality = parseInt(ctrlQuality.value) / 100;
+
+            // 1. 웹 최적화 리사이징
+            let targetWidth = originalImage.width;
+            let targetHeight = originalImage.height;
+            if (targetWidth > maxWidth) {
+                targetHeight = Math.round((targetHeight * maxWidth) / targetWidth);
+                targetWidth = maxWidth;
+            }
+
+            cartoonCanvas.width = targetWidth;
+            cartoonCanvas.height = targetHeight;
+
+            // 원본 이미지 그리기
+            cCtx.drawImage(originalImage, 0, 0, targetWidth, targetHeight);
+            const imageData = cCtx.getImageData(0, 0, targetWidth, targetHeight);
+            const data = imageData.data;
+            const len = data.length;
+
+            // 윤곽선 검출을 위한 그레이스케일 복사본 생성
+            const gray = new Uint8Array(targetWidth * targetHeight);
+            for (let i = 0; i < len; i += 4) {
+                gray[i / 4] = (data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114);
+            }
+
+            // 2. 색상 단순화 (Posterization / Quantization)
+            const step = 255 / (colorLevels - 1);
+            for (let i = 0; i < len; i += 4) {
+                // 채도를 살짝 높여 카툰 느낌 강조
+                let r = data[i], g = data[i + 1], b = data[i + 2];
+                const avg = (r + g + b) / 3;
+                r = Math.min(255, Math.max(0, avg + (r - avg) * 1.25));
+                g = Math.min(255, Math.max(0, avg + (g - avg) * 1.25));
+                b = Math.min(255, Math.max(0, avg + (b - avg) * 1.25));
+
+                // 양자화 적용
+                data[i]     = Math.round(r / step) * step;
+                data[i + 1] = Math.round(g / step) * step;
+                data[i + 2] = Math.round(b / step) * step;
+            }
+
+            // 3. Sobel 엣지(윤곽선) 검출 및 합성
+            if (edgeStrength > 0) {
+                const threshold = 250 - (edgeStrength * 2.1); // 강도가 높을수록 낮은 임계값
+                for (let y = 1; y < targetHeight - 1; y++) {
+                    for (let x = 1; x < targetWidth - 1; x++) {
+                        const idx = y * targetWidth + x;
+                        const tl = gray[idx - targetWidth - 1];
+                        const tc = gray[idx - targetWidth];
+                        const tr = gray[idx - targetWidth + 1];
+                        const ml = gray[idx - 1];
+                        const mr = gray[idx + 1];
+                        const bl = gray[idx + targetWidth - 1];
+                        const bc = gray[idx + targetWidth];
+                        const br = gray[idx + targetWidth + 1];
+
+                        const gx = -tl + tr - 2 * ml + 2 * mr - bl + br;
+                        const gy = -tl - 2 * tc - tr + bl + 2 * bc + br;
+                        const mag = Math.sqrt(gx * gx + gy * gy);
+
+                        if (mag > threshold) {
+                            const pIdx = idx * 4;
+                            // 검은색 잉크 윤곽선 적용
+                            data[pIdx] = Math.max(0, data[pIdx] * 0.15);
+                            data[pIdx + 1] = Math.max(0, data[pIdx + 1] * 0.15);
+                            data[pIdx + 2] = Math.max(0, data[pIdx + 2] * 0.15);
+                        }
+                    }
+                }
+            }
+
+            cCtx.putImageData(imageData, 0, 0);
+
+            // 4. WebP 저용량 변환 및 용량 측정
+            cartoonCanvas.toBlob((blob) => {
+                if (!blob) return;
+                processedWebPBlob = blob;
+                const newSize = blob.size;
+                document.getElementById('info-new-size').textContent = formatBytes(newSize);
+                const savedPercent = originalFileSize > 0 ? Math.round(((originalFileSize - newSize) / originalFileSize) * 100) : 0;
+                document.getElementById('info-saved').textContent = `${savedPercent > 0 ? savedPercent : 0}% 감소`;
+
+                // 퍼즐용 이미지 객체 업데이트
+                const url = URL.createObjectURL(blob);
+                const pImg = new Image();
+                pImg.onload = () => {
+                    processedImageObj = pImg;
+                    document.getElementById('loading-indicator').classList.add('hidden');
+                };
+                pImg.src = url;
+            }, 'image/webp', quality);
+        }
+
+        // WebP 다운로드
+        document.getElementById('btn-download-webp').addEventListener('click', () => {
+            if (!processedWebPBlob) return;
+            const url = URL.createObjectURL(processedWebPBlob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `cartoon_optimized_${Date.now()}.webp`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('저용량 WebP 이미지가 다운로드되었습니다!');
+        });
+
+        // ============================================================
+        // --- 지그소 퍼즐 게임 엔진 ---
+        // ============================================================
+        const puzzleCanvas = document.getElementById('puzzle-canvas');
+        const pCtx = puzzleCanvas.getContext('2d');
+        const puzzleContainer = document.getElementById('puzzle-container');
+
+        let gridSize = 4;
+        let pieces = [];
+        let selectedPiece = null;
+        let dragOffsetX = 0;
+        let dragOffsetY = 0;
+        let showHint = true;
+        let boardX = 0, boardY = 0, boardW = 0, boardH = 0;
+        let timerInterval = null;
+        let elapsedSeconds = 0;
+
+        // 캔버스 리사이즈 대응
+        function resizePuzzleCanvas() {
+            const rect = puzzleContainer.getBoundingClientRect();
+            puzzleCanvas.width = rect.width;
+            puzzleCanvas.height = rect.height;
+            if (pieces.length > 0 && processedImageObj) {
+                recalculateBoardBounds();
+                drawPuzzle();
+            }
+        }
+        window.addEventListener('resize', resizePuzzleCanvas);
+
+        function recalculateBoardBounds() {
+            const pad = 40;
+            const availW = puzzleCanvas.width - pad * 2;
+            const availH = puzzleCanvas.height - pad * 2;
+            const imgAspect = processedImageObj.width / processedImageObj.height;
+
+            if (availW / availH > imgAspect) {
+                boardH = availH;
+                boardW = boardH * imgAspect;
+            } else {
+                boardW = availW;
+                boardH = boardW / imgAspect;
+            }
+            boardX = (puzzleCanvas.width - boardW) / 2;
+            boardY = (puzzleCanvas.height - boardH) / 2;
+        }
+
+        function initPuzzle() {
+            if (!processedImageObj) return;
+            document.getElementById('puzzle-win-overlay').classList.add('hidden');
+            gridSize = parseInt(document.getElementById('puzzle-grid').value);
+            
+            resizePuzzleCanvas();
+            recalculateBoardBounds();
+
+            pieces = [];
+            const pw = boardW / gridSize;
+            const ph = boardH / gridSize;
+            const srcW = processedImageObj.width / gridSize;
+            const srcH = processedImageObj.height / gridSize;
+
+            // 지그소 탭(돌기/홈) 패턴 생성
+            const hTabs = []; // 가로 경계
+            const vTabs = []; // 세로 경계
+            for (let r = 0; r <= gridSize; r++) {
+                hTabs[r] = [];
+                for (let c = 0; c <= gridSize; c++) {
+                    hTabs[r][c] = (r === 0 || r === gridSize) ? 0 : (Math.random() > 0.5 ? 1 : -1);
+                }
+            }
+            for (let r = 0; r <= gridSize; r++) {
+                vTabs[r] = [];
+                for (let c = 0; c <= gridSize; c++) {
+                    vTabs[r][c] = (c === 0 || c === gridSize) ? 0 : (Math.random() > 0.5 ? 1 : -1);
+                }
+            }
+
+            // 퍼즐 조각 생성
+            for (let r = 0; r < gridSize; r++) {
+                for (let c = 0; c < gridSize; c++) {
+                    const correctX = boardX + c * pw;
+                    const correctY = boardY + r * ph;
+
+                    // 화면 내 무작위 배치
+                    const randX = Math.random() * (puzzleCanvas.width - pw - 20) + 10;
+                    const randY = Math.random() * (puzzleCanvas.height - ph - 20) + 10;
+
+                    pieces.push({
+                        r, c,
+                        x: randX,
+                        y: randY,
+                        correctX,
+                        correctY,
+                        w: pw,
+                        h: ph,
+                        srcX: c * srcW,
+                        srcY: r * srcH,
+                        srcW,
+                        srcH,
+                        top: -hTabs[r][c],
+                        right: vTabs[r][c + 1],
+                        bottom: hTabs[r + 1][c],
+                        left: -vTabs[r][c],
+                        isLocked: false
+                    });
+                }
+            }
+
+            // 타이머 초기화
+            elapsedSeconds = 0;
+            clearInterval(timerInterval);
+            updateTimerDisplay();
+            timerInterval = setInterval(() => {
+                elapsedSeconds++;
+                updateTimerDisplay();
+            }, 1000);
+
+            updateProgress();
+            drawPuzzle();
+        }
+
+        function updateTimerDisplay() {
+            const m = String(Math.floor(elapsedSeconds / 60)).padStart(2, '0');
+            const s = String(elapsedSeconds % 60).padStart(2, '0');
+            document.getElementById('puzzle-timer').textContent = `${m}:${s}`;
+        }
+
+        function updateProgress() {
+            const lockedCount = pieces.filter(p => p.isLocked).length;
+            const total = pieces.length;
+            document.getElementById('puzzle-progress').textContent = `${lockedCount} / ${total}`;
+
+            if (lockedCount === total && total > 0) {
+                clearInterval(timerInterval);
+                document.getElementById('win-time').textContent = document.getElementById('puzzle-timer').textContent;
+                document.getElementById('puzzle-win-overlay').classList.remove('hidden');
+                showToast('축하합니다! 지그소 퍼즐을 완성했습니다!');
+            }
+        }
+
+        // 지그소 조각 경로(Path) 그리기
+        function drawPiecePath(ctx, p, x, y, w, h) {
+            const tabSize = Math.min(w, h) * 0.22;
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+
+            // Top
+            if (p.top === 0) {
+                ctx.lineTo(x + w, y);
+            } else {
+                ctx.lineTo(x + w * 0.35, y);
+                ctx.bezierCurveTo(x + w * 0.35, y - p.top * tabSize, x + w * 0.65, y - p.top * tabSize, x + w * 0.65, y);
+                ctx.lineTo(x + w, y);
+            }
+
+            // Right
+            if (p.right === 0) {
+                ctx.lineTo(x + w, y + h);
+            } else {
+                ctx.lineTo(x + w, y + h * 0.35);
+                ctx.bezierCurveTo(x + w + p.right * tabSize, y + h * 0.35, x + w + p.right * tabSize, y + h * 0.65, x + w, y + h * 0.65);
+                ctx.lineTo(x + w, y + h);
+            }
+
+            // Bottom
+            if (p.bottom === 0) {
+                ctx.lineTo(x, y + h);
+            } else {
+                ctx.lineTo(x + w * 0.65, y + h);
+                ctx.bezierCurveTo(x + w * 0.65, y + h + p.bottom * tabSize, x + w * 0.35, y + h + p.bottom * tabSize, x + w * 0.35, y + h);
+                ctx.lineTo(x, y + h);
+            }
+
+            // Left
+            if (p.left === 0) {
+                ctx.lineTo(x, y);
+            } else {
+                ctx.lineTo(x, y + h * 0.65);
+                ctx.bezierCurveTo(x - p.left * tabSize, y + h * 0.65, x - p.left * tabSize, y + h * 0.35, x, y + h * 0.35);
+                ctx.lineTo(x, y);
+            }
+
+            ctx.closePath();
+        }
+
+        function drawPuzzle() {
+            if (!processedImageObj) return;
+            pCtx.clearRect(0, 0, puzzleCanvas.width, puzzleCanvas.height);
+
+            // 퍼즐 보드 영역 배경
+            pCtx.fillStyle = 'rgba(15, 23, 42, 0.5)';
+            pCtx.fillRect(boardX, boardY, boardW, boardH);
+            pCtx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+            pCtx.lineWidth = 2;
+            pCtx.strokeRect(boardX, boardY, boardW, boardH);
+
+            // 힌트 이미지(흐리게)
+            if (showHint) {
+                pCtx.save();
+                pCtx.globalAlpha = 0.22;
+                pCtx.drawImage(processedImageObj, boardX, boardY, boardW, boardH);
+                pCtx.restore();
+            }
+
+            // 고정된 조각 먼저 그리기
+            pieces.filter(p => p.isLocked).forEach(p => renderSinglePiece(p));
+            // 움직이는 조각 나중에 그리기 (맨 위로)
+            pieces.filter(p => !p.isLocked).forEach(p => renderSinglePiece(p));
+        }
+
+        function renderSinglePiece(p) {
+            pCtx.save();
+            drawPiecePath(pCtx, p, p.x, p.y, p.w, p.h);
+            
+            // 그림자 (고정되지 않은 조각만)
+            if (!p.isLocked) {
+                pCtx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+                pCtx.shadowBlur = 10;
+                pCtx.shadowOffsetX = 3;
+                pCtx.shadowOffsetY = 3;
+            }
+
+            pCtx.clip();
+            // 이미지 매핑 (돌기 영역을 포함해 여유롭게 그림)
+            const bleed = Math.min(p.w, p.h) * 0.25;
+            const srcBleedX = (bleed / p.w) * p.srcW;
+            const srcBleedY = (bleed / p.h) * p.srcH;
+
+            pCtx.drawImage(
+                processedImageObj,
+                Math.max(0, p.srcX - srcBleedX),
+                Math.max(0, p.srcY - srcBleedY),
+                Math.min(processedImageObj.width - Math.max(0, p.srcX - srcBleedX), p.srcW + srcBleedX * 2),
+                Math.min(processedImageObj.height - Math.max(0, p.srcY - srcBleedY), p.srcH + srcBleedY * 2),
+                p.x - bleed + (p.srcX - srcBleedX < 0 ? Math.abs(p.srcX - srcBleedX) * (p.w / p.srcW) : 0),
+                p.y - bleed + (p.srcY - srcBleedY < 0 ? Math.abs(p.srcY - srcBleedY) * (p.h / p.srcH) : 0),
+                p.w + bleed * 2,
+                p.h + bleed * 2
+            );
+            pCtx.restore();
+
+            // 테두리선
+            pCtx.save();
+            drawPiecePath(pCtx, p, p.x, p.y, p.w, p.h);
+            pCtx.strokeStyle = p.isLocked ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.85)';
+            pCtx.lineWidth = p.isLocked ? 1 : 2;
+            pCtx.stroke();
+            pCtx.restore();
+        }
+
+        // --- 마우스 및 터치 드래그 이벤트 ---
+        function getPointerPos(e) {
+            const rect = puzzleCanvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return {
+                x: clientX - rect.left,
+                y: clientY - rect.top
+            };
+        }
+
+        function onPointerDown(e) {
+            if (pieces.length === 0) return;
+            const pos = getPointerPos(e);
+
+            // 위에서부터(배열 뒤에서부터) 조각 탐색
+            for (let i = pieces.length - 1; i >= 0; i--) {
+                const p = pieces[i];
+                if (p.isLocked) continue;
+                if (pos.x >= p.x && pos.x <= p.x + p.w && pos.y >= p.y && pos.y <= p.y + p.h) {
+                    selectedPiece = p;
+                    dragOffsetX = pos.x - p.x;
+                    dragOffsetY = pos.y - p.y;
+                    // 선택한 조각을 맨 위로 이동
+                    pieces.splice(i, 1);
+                    pieces.push(selectedPiece);
+                    drawPuzzle();
+                    break;
+                }
+            }
+        }
+
+        function onPointerMove(e) {
+            if (!selectedPiece) return;
+            e.preventDefault();
+            const pos = getPointerPos(e);
+            selectedPiece.x = pos.x - dragOffsetX;
+            selectedPiece.y = pos.y - dragOffsetY;
+            drawPuzzle();
+        }
+
+        function onPointerUp() {
+            if (!selectedPiece) return;
+
+            // 스냅(자석) 판정
+            const dist = Math.hypot(selectedPiece.x - selectedPiece.correctX, selectedPiece.y - selectedPiece.correctY);
+            const snapThreshold = Math.min(selectedPiece.w, selectedPiece.h) * 0.35;
+
+            if (dist < snapThreshold) {
+                selectedPiece.x = selectedPiece.correctX;
+                selectedPiece.y = selectedPiece.correctY;
+                selectedPiece.isLocked = true;
+                updateProgress();
+            }
+
+            selectedPiece = null;
+            drawPuzzle();
+        }
+
+        puzzleCanvas.addEventListener('mousedown', onPointerDown);
+        puzzleCanvas.addEventListener('mousemove', onPointerMove);
+        window.addEventListener('mouseup', onPointerUp);
+
+        puzzleCanvas.addEventListener('touchstart', onPointerDown, { passive: false });
+        puzzleCanvas.addEventListener('touchmove', onPointerMove, { passive: false });
+        window.addEventListener('touchend', onPointerUp);
+
+        // 퍼즐 버튼 이벤트
+        const settingsBackdrop = document.getElementById('settings-backdrop');
+        const settingsSheet = document.getElementById('settings-sheet');
+
+        function openSettingsSheet() {
+            settingsBackdrop.classList.remove('hidden');
+            requestAnimationFrame(() => {
+                settingsBackdrop.classList.remove('opacity-0');
+                settingsSheet.classList.remove('translate-y-full');
+            });
+        }
+
+        function closeSettingsSheet() {
+            settingsBackdrop.classList.add('opacity-0');
+            settingsSheet.classList.add('translate-y-full');
+            setTimeout(() => settingsBackdrop.classList.add('hidden'), 300);
+        }
+
+        document.getElementById('btn-open-settings').addEventListener('click', openSettingsSheet);
+        document.getElementById('btn-close-settings').addEventListener('click', closeSettingsSheet);
+        settingsBackdrop.addEventListener('click', closeSettingsSheet);
+
+        document.getElementById('btn-shuffle-puzzle').addEventListener('click', () => {
+            initPuzzle();
+            closeSettingsSheet();
+        });
+        document.getElementById('btn-play-again').addEventListener('click', initPuzzle);
+        document.getElementById('puzzle-grid').addEventListener('change', () => {
+            initPuzzle();
+            closeSettingsSheet();
+        });
+        document.getElementById('btn-toggle-hint').addEventListener('click', () => {
+            showHint = !showHint;
+            drawPuzzle();
+            closeSettingsSheet();
+        });
+
+        // --- 단독 실행 가능한 HTML 퍼즐 내보내기 ---
+        document.getElementById('btn-export-html').addEventListener('click', () => {
+            closeSettingsSheet();
+            exportStandaloneHTML();
+        });
+        document.getElementById('btn-export-html-quick').addEventListener('click', exportStandaloneHTML);
+
+        function exportStandaloneHTML() {
+            if (!processedWebPBlob || !processedImageObj) {
+                showToast('먼저 이미지를 업로드하고 변환해 주세요.');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const imgDataUrl = e.target.result;
+                const currentGrid = parseInt(document.getElementById('puzzle-grid').value);
+                const htmlContent = generateStandalonePuzzleHTML(imgDataUrl, currentGrid);
+                
+                const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `cartoon_jigsaw_puzzle_${currentGrid}x${currentGrid}_${Date.now()}.html`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast('단독 실행 가능한 퍼즐 HTML 파일이 다운로드되었습니다!');
+            };
+            reader.readAsDataURL(processedWebPBlob);
+        }
+
+        function generateStandalonePuzzleHTML(imgDataUrl, defaultGrid) {
+            return `<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>카툰 지그소 퍼즐</title>
+    <script src="https://cdn.tailwindcss.com"><\/script>
+    <style>
+        body { font-family: system-ui, -apple-system, sans-serif; background-color: #0f172a; overscroll-behavior: none; }
+        #puzzle-container { touch-action: none; user-select: none; -webkit-user-select: none; }
+    </style>
+</head>
+<body class="text-slate-800 h-screen w-screen overflow-hidden flex flex-col">
+    <div id="puzzle-container" class="relative w-full h-full bg-slate-800 overflow-hidden flex items-center justify-center">
+        <canvas id="puzzle-canvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+
+        <!-- 우측 상단 반투명 HUD (조각 정보, 타이머, 설정 플로팅 버튼) -->
+        <div class="absolute top-4 right-4 z-10 flex items-center gap-2 pointer-events-none">
+            <div class="bg-slate-900/55 backdrop-blur-md text-white/95 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold border border-white/15 shadow-sm">
+                조각 <span id="progress" class="text-indigo-300 font-bold">0 / 0</span>
+            </div>
+            <div id="timer" class="bg-slate-900/55 backdrop-blur-md text-white/95 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-mono font-bold border border-white/15 shadow-sm">
+                00:00
+            </div>
+            <button id="btn-open-settings" aria-label="퍼즐 설정 열기" class="pointer-events-auto bg-indigo-600/85 hover:bg-indigo-600 backdrop-blur-md text-white p-2 rounded-xl border border-white/20 shadow-lg transition transform active:scale-95">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                </svg>
+            </button>
+        </div>
+
+        <!-- 완성 축하 오버레이 -->
+        <div id="win-overlay" class="hidden absolute inset-0 bg-slate-900/75 backdrop-blur-sm flex flex-col items-center justify-center text-white z-20 p-6 text-center">
+            <div class="text-6xl mb-4 animate-bounce">🎉</div>
+            <h2 class="text-3xl font-bold mb-2">퍼즐 완성!</h2>
+            <p class="text-slate-200 mb-6 text-lg">걸린 시간: <span id="win-time" class="font-bold text-amber-400">00:00</span></p>
+            <button id="btn-again" class="bg-indigo-500 hover:bg-indigo-600 text-white font-bold px-8 py-3 rounded-xl shadow-lg transition">다시 도전하기</button>
+        </div>
+
+        <!-- 하단 우측 전체보기 토글 플로팅 버튼 -->
+        <button id="btn-fullscreen" aria-label="전체보기 토글" title="전체보기" class="absolute bottom-4 right-4 z-10 bg-slate-900/60 hover:bg-slate-900/85 backdrop-blur-md text-white p-2.5 rounded-xl border border-white/20 shadow-lg transition transform active:scale-95">
+            <svg id="icon-fs-enter" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path>
+            </svg>
+            <svg id="icon-fs-exit" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 9V4.5M9 9H4.5M9 9L3.75 3.75M9 15v4.5M9 15H4.5M9 15l-5.25 5.25M15 9h4.5M15 9V4.5M15 9l5.25-5.25M15 15h4.5M15 15v4.5m0-4.5l5.25 5.25"></path>
+            </svg>
+        </button>
+
+        <!-- 퍼즐 설정 바텀 시트 -->
+        <div id="settings-backdrop" class="hidden absolute inset-0 bg-slate-900/50 backdrop-blur-[2px] z-30 transition-opacity opacity-0"></div>
+        <div id="settings-sheet" class="absolute inset-x-0 bottom-0 z-40 bg-white rounded-t-3xl shadow-2xl p-6 max-w-2xl mx-auto max-h-[85vh] overflow-y-auto overscroll-contain touch-pan-y transform translate-y-full transition-transform duration-300 ease-out" style="touch-action: pan-y;">
+            <div class="w-12 h-1.5 bg-slate-300 rounded-full mx-auto mb-5"></div>
+            <div class="flex items-center justify-between mb-5">
+                <h3 class="text-lg font-bold text-slate-800">🧩 퍼즐 설정</h3>
+                <button id="btn-close-settings" class="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg hover:bg-slate-100 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <div class="space-y-4">
+                <div>
+                    <label for="puzzle-grid" class="block text-sm font-semibold text-slate-700 mb-1.5">퍼즐 난이도</label>
+                    <select id="puzzle-grid" class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-sm rounded-xl px-4 py-3 font-medium focus:outline-none">
+                        <option value="3" ${defaultGrid === 3 ? 'selected' : ''}>3 x 3 (9조각 - 쉬움)</option>
+                        <option value="4" ${defaultGrid === 4 ? 'selected' : ''}>4 x 4 (16조각 - 보통)</option>
+                        <option value="5" ${defaultGrid === 5 ? 'selected' : ''}>5 x 5 (25조각 - 어려움)</option>
+                        <option value="6" ${defaultGrid === 6 ? 'selected' : ''}>6 x 6 (36조각 - 전문가)</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-3 pt-2">
+                    <button id="btn-shuffle" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-4 py-3 rounded-xl transition">새로 섞기</button>
+                    <button id="btn-hint" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold px-4 py-3 rounded-xl transition">힌트 켜기/끄기</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        const imgSrc = ${JSON.stringify(imgDataUrl)};
+        const img = new Image();
+        const canvas = document.getElementById('puzzle-canvas');
+        const ctx = canvas.getContext('2d');
+        const container = document.getElementById('puzzle-container');
+        let gridSize = ${defaultGrid}, pieces = [], selectedPiece = null, dragOffsetX = 0, dragOffsetY = 0;
+        let showHint = true, boardX = 0, boardY = 0, boardW = 0, boardH = 0, timerInterval = null, elapsed = 0;
+
+        img.onload = initPuzzle;
+        img.src = imgSrc;
+
+        function resizeCanvas() {
+            const rect = container.getBoundingClientRect();
+            const oldW = canvas.width || rect.width;
+            const oldH = canvas.height || rect.height;
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+            if (pieces.length > 0) {
+                calcBounds();
+                const pw = boardW / gridSize;
+                const ph = boardH / gridSize;
+                const scaleX = oldW > 0 ? canvas.width / oldW : 1;
+                const scaleY = oldH > 0 ? canvas.height / oldH : 1;
+                pieces.forEach(p => {
+                    p.w = pw;
+                    p.h = ph;
+                    p.correctX = boardX + p.c * pw;
+                    p.correctY = boardY + p.r * ph;
+                    if (p.isLocked) {
+                        p.x = p.correctX;
+                        p.y = p.correctY;
+                    } else {
+                        p.x = Math.min(Math.max(10, p.x * scaleX), Math.max(10, canvas.width - pw - 10));
+                        p.y = Math.min(Math.max(10, p.y * scaleY), Math.max(10, canvas.height - ph - 10));
+                    }
+                });
+                draw();
+            }
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        function calcBounds() {
+            const pad = 32, availW = canvas.width - pad * 2, availH = canvas.height - pad * 2;
+            const aspect = img.width / img.height;
+            if (availW / availH > aspect) { boardH = availH; boardW = boardH * aspect; }
+            else { boardW = availW; boardH = boardW / aspect; }
+            boardX = (canvas.width - boardW) / 2;
+            boardY = (canvas.height - boardH) / 2;
+        }
+
+        function initPuzzle() {
+            document.getElementById('win-overlay').classList.add('hidden');
+            gridSize = parseInt(document.getElementById('puzzle-grid').value);
+            resizeCanvas(); calcBounds();
+            pieces = [];
+            const pw = boardW / gridSize, ph = boardH / gridSize;
+            const srcW = img.width / gridSize, srcH = img.height / gridSize;
+            const hTabs = Array.from({length: gridSize + 1}, (_, r) => Array.from({length: gridSize + 1}, () => (r === 0 || r === gridSize) ? 0 : (Math.random() > 0.5 ? 1 : -1)));
+            const vTabs = Array.from({length: gridSize + 1}, () => Array.from({length: gridSize + 1}, (_, c) => (c === 0 || c === gridSize) ? 0 : (Math.random() > 0.5 ? 1 : -1)));
+
+            for (let r = 0; r < gridSize; r++) {
+                for (let c = 0; c < gridSize; c++) {
+                    pieces.push({
+                        r, c,
+                        x: Math.random() * Math.max(10, canvas.width - pw - 20) + 10,
+                        y: Math.random() * Math.max(10, canvas.height - ph - 20) + 10,
+                        correctX: boardX + c * pw, correctY: boardY + r * ph,
+                        w: pw, h: ph, srcX: c * srcW, srcY: r * srcH, srcW, srcH,
+                        top: -hTabs[r][c], right: vTabs[r][c + 1], bottom: hTabs[r + 1][c], left: -vTabs[r][c],
+                        isLocked: false
+                    });
+                }
+            }
+            elapsed = 0; clearInterval(timerInterval); updateTimer();
+            timerInterval = setInterval(() => { elapsed++; updateTimer(); }, 1000);
+            updateProgress(); draw();
+        }
+
+        function updateTimer() {
+            const m = String(Math.floor(elapsed / 60)).padStart(2, '0');
+            const s = String(elapsed % 60).padStart(2, '0');
+            document.getElementById('timer').textContent = m + ':' + s;
+        }
+
+        function updateProgress() {
+            const locked = pieces.filter(p => p.isLocked).length;
+            document.getElementById('progress').textContent = locked + ' / ' + pieces.length;
+            if (locked === pieces.length && pieces.length > 0) {
+                clearInterval(timerInterval);
+                document.getElementById('win-time').textContent = document.getElementById('timer').textContent;
+                document.getElementById('win-overlay').classList.remove('hidden');
+            }
+        }
+
+        function drawPath(p, x, y, w, h) {
+            const t = Math.min(w, h) * 0.22;
+            ctx.beginPath(); ctx.moveTo(x, y);
+            p.top === 0 ? ctx.lineTo(x + w, y) : (ctx.lineTo(x + w * 0.35, y), ctx.bezierCurveTo(x + w * 0.35, y - p.top * t, x + w * 0.65, y - p.top * t, x + w * 0.65, y), ctx.lineTo(x + w, y));
+            p.right === 0 ? ctx.lineTo(x + w, y + h) : (ctx.lineTo(x + w, y + h * 0.35), ctx.bezierCurveTo(x + w + p.right * t, y + h * 0.35, x + w + p.right * t, y + h * 0.65, x + w, y + h * 0.65), ctx.lineTo(x + w, y + h));
+            p.bottom === 0 ? ctx.lineTo(x, y + h) : (ctx.lineTo(x + w * 0.65, y + h), ctx.bezierCurveTo(x + w * 0.65, y + h + p.bottom * t, x + w * 0.35, y + h + p.bottom * t, x + w * 0.35, y + h), ctx.lineTo(x, y + h));
+            p.left === 0 ? ctx.lineTo(x, y) : (ctx.lineTo(x, y + h * 0.65), ctx.bezierCurveTo(x - p.left * t, y + h * 0.65, x - p.left * t, y + h * 0.35, x, y + h * 0.35), ctx.lineTo(x, y));
+            ctx.closePath();
+        }
+
+        function drawPiece(p) {
+            ctx.save(); drawPath(p, p.x, p.y, p.w, p.h);
+            if (!p.isLocked) { ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 10; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 3; }
+            ctx.clip();
+            const bleed = Math.min(p.w, p.h) * 0.25, sbx = (bleed / p.w) * p.srcW, sby = (bleed / p.h) * p.srcH;
+            ctx.drawImage(img, Math.max(0, p.srcX - sbx), Math.max(0, p.srcY - sby), Math.min(img.width - Math.max(0, p.srcX - sbx), p.srcW + sbx * 2), Math.min(img.height - Math.max(0, p.srcY - sby), p.srcH + sby * 2), p.x - bleed + (p.srcX - sbx < 0 ? Math.abs(p.srcX - sbx) * (p.w / p.srcW) : 0), p.y - bleed + (p.srcY - sby < 0 ? Math.abs(p.srcY - sby) * (p.h / p.srcH) : 0), p.w + bleed * 2, p.h + bleed * 2);
+            ctx.restore();
+            ctx.save(); drawPath(p, p.x, p.y, p.w, p.h);
+            ctx.strokeStyle = p.isLocked ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.85)';
+            ctx.lineWidth = p.isLocked ? 1 : 2; ctx.stroke(); ctx.restore();
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = 'rgba(15,23,42,0.5)'; ctx.fillRect(boardX, boardY, boardW, boardH);
+            ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 2; ctx.strokeRect(boardX, boardY, boardW, boardH);
+            if (showHint) { ctx.save(); ctx.globalAlpha = 0.22; ctx.drawImage(img, boardX, boardY, boardW, boardH); ctx.restore(); }
+            pieces.filter(p => p.isLocked).forEach(drawPiece);
+            pieces.filter(p => !p.isLocked).forEach(drawPiece);
+        }
+
+        function getPos(e) {
+            const rect = canvas.getBoundingClientRect();
+            const cx = e.touches ? e.touches[0].clientX : e.clientX;
+            const cy = e.touches ? e.touches[0].clientY : e.clientY;
+            return { x: cx - rect.left, y: cy - rect.top };
+        }
+        function onDown(e) {
+            const pos = getPos(e);
+            for (let i = pieces.length - 1; i >= 0; i--) {
+                const p = pieces[i]; if (p.isLocked) continue;
+                if (pos.x >= p.x && pos.x <= p.x + p.w && pos.y >= p.y && pos.y <= p.y + p.h) {
+                    selectedPiece = p; dragOffsetX = pos.x - p.x; dragOffsetY = pos.y - p.y;
+                    pieces.splice(i, 1); pieces.push(p); draw(); break;
+                }
+            }
+        }
+        function onMove(e) {
+            if (!selectedPiece) return; e.preventDefault();
+            const pos = getPos(e); selectedPiece.x = pos.x - dragOffsetX; selectedPiece.y = pos.y - dragOffsetY; draw();
+        }
+        function onUp() {
+            if (!selectedPiece) return;
+            if (Math.hypot(selectedPiece.x - selectedPiece.correctX, selectedPiece.y - selectedPiece.correctY) < Math.min(selectedPiece.w, selectedPiece.h) * 0.35) {
+                selectedPiece.x = selectedPiece.correctX; selectedPiece.y = selectedPiece.correctY; selectedPiece.isLocked = true; updateProgress();
+            }
+            selectedPiece = null; draw();
+        }
+        canvas.addEventListener('mousedown', onDown); canvas.addEventListener('mousemove', onMove); window.addEventListener('mouseup', onUp);
+        canvas.addEventListener('touchstart', onDown, {passive: false}); canvas.addEventListener('touchmove', onMove, {passive: false}); window.addEventListener('touchend', onUp);
+        const sBackdrop = document.getElementById('settings-backdrop'), sSheet = document.getElementById('settings-sheet');
+        function openSettings() { sBackdrop.classList.remove('hidden'); requestAnimationFrame(() => { sBackdrop.classList.remove('opacity-0'); sSheet.classList.remove('translate-y-full'); }); }
+        function closeSettings() { sBackdrop.classList.add('opacity-0'); sSheet.classList.add('translate-y-full'); setTimeout(() => sBackdrop.classList.add('hidden'), 300); }
+        document.getElementById('btn-open-settings').addEventListener('click', openSettings);
+        document.getElementById('btn-close-settings').addEventListener('click', closeSettings);
+        sBackdrop.addEventListener('click', closeSettings);
+        document.getElementById('btn-shuffle').addEventListener('click', () => { initPuzzle(); closeSettings(); });
+        document.getElementById('btn-again').addEventListener('click', initPuzzle);
+        document.getElementById('puzzle-grid').addEventListener('change', () => { initPuzzle(); closeSettings(); });
+        document.getElementById('btn-hint').addEventListener('click', () => { showHint = !showHint; draw(); closeSettings(); });
+
+        // 전체보기(Fullscreen) 토글 기능
+        const btnFullscreen = document.getElementById('btn-fullscreen');
+        const iconFsEnter = document.getElementById('icon-fs-enter');
+        const iconFsExit = document.getElementById('icon-fs-exit');
+
+        function updateFullscreenIcon() {
+            const isFs = !!document.fullscreenElement;
+            iconFsEnter.classList.toggle('hidden', isFs);
+            iconFsExit.classList.toggle('hidden', !isFs);
+            btnFullscreen.title = isFs ? '전체보기 종료' : '전체보기';
+        }
+
+        btnFullscreen.addEventListener('click', () => {
+            if (!document.fullscreenElement) {
+                const el = document.documentElement;
+                if (el.requestFullscreen) {
+                    el.requestFullscreen().catch(() => {});
+                } else if (el.webkitRequestFullscreen) {
+                    el.webkitRequestFullscreen();
+                }
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen().catch(() => {});
+                } else if (document.webkitExitFullscreen) {
+                    document.webkitExitFullscreen();
+                }
+            }
+        });
+        document.addEventListener('fullscreenchange', updateFullscreenIcon);
+        document.addEventListener('webkitfullscreenchange', updateFullscreenIcon);
+    <\/script>
+</body>
+</html>`;
+        }
+    </script>
+</body>
+</html>
