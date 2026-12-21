@@ -20,6 +20,18 @@
             user-select: none;
             -webkit-user-select: none;
         }
+        /* 모바일 브라우저의 주소창 변화에 맞춰 보드와 설정 시트 높이 조정 */
+        @media (max-width: 639px) {
+            #puzzle-container {
+                height: calc(100vh - 230px) !important;
+                height: calc(100dvh - 230px) !important;
+                min-height: 320px !important;
+            }
+            #settings-sheet {
+                max-height: 100%;
+                padding: 1rem;
+            }
+        }
         /* 커스텀 스크롤바 */
         ::-webkit-scrollbar {
             width: 8px;
@@ -229,7 +241,7 @@
                     <div id="settings-backdrop" class="hidden absolute inset-0 bg-slate-900/50 backdrop-blur-[2px] z-30 transition-opacity opacity-0"></div>
                     
                     <!-- 퍼즐 설정 바텀 시트 본체 -->
-                    <div id="settings-sheet" class="absolute inset-x-0 bottom-0 z-40 bg-white rounded-t-3xl shadow-2xl p-6 max-h-[85vh] overflow-y-auto overscroll-contain touch-pan-y transform translate-y-full transition-transform duration-300 ease-out" style="touch-action: pan-y;">
+                    <div id="settings-sheet" class="absolute inset-x-0 bottom-0 z-40 bg-white rounded-t-3xl shadow-2xl p-6 max-h-full overflow-y-auto overscroll-contain touch-pan-y transform translate-y-full transition-transform duration-300 ease-out" style="touch-action: pan-y;">
                         <div class="w-12 h-1.5 bg-slate-300 rounded-full mx-auto mb-5"></div>
                         <div class="flex items-center justify-between mb-5">
                             <h3 class="text-lg font-bold text-slate-800">퍼즐 설정</h3>
