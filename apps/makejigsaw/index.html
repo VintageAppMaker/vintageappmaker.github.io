@@ -535,14 +535,41 @@
         // 캔버스 리사이즈 대응
         function resizePuzzleCanvas() {
             const rect = puzzleContainer.getBoundingClientRect();
+            const oldW = puzzleCanvas.width || rect.width;
+            const oldH = puzzleCanvas.height || rect.height;
+            if (!rect.width || !rect.height) return;
             puzzleCanvas.width = rect.width;
             puzzleCanvas.height = rect.height;
             if (pieces.length > 0 && processedImageObj) {
                 recalculateBoardBounds();
+                const scaleX = oldW > 0 ? puzzleCanvas.width / oldW : 1;
+                const scaleY = oldH > 0 ? puzzleCanvas.height / oldH : 1;
+                const pw = boardW / gridSize;
+                const ph = boardH / gridSize;
+                pieces.forEach(piece => {
+                    piece.w = pw;
+                    piece.h = ph;
+                    piece.correctX = boardX + piece.c * pw;
+                    piece.correctY = boardY + piece.r * ph;
+                    if (piece.isLocked) {
+                        piece.x = piece.correctX;
+                        piece.y = piece.correctY;
+                    } else {
+                        piece.x = Math.max(0, Math.min(puzzleCanvas.width - pw, piece.x * scaleX));
+                        piece.y = Math.max(0, Math.min(puzzleCanvas.height - ph, piece.y * scaleY));
+                    }
+                });
+                if (selectedPiece) {
+                    dragOffsetX *= scaleX;
+                    dragOffsetY *= scaleY;
+                }
                 drawPuzzle();
             }
         }
         window.addEventListener('resize', resizePuzzleCanvas);
+        if (window.ResizeObserver) {
+            new ResizeObserver(resizePuzzleCanvas).observe(puzzleContainer);
+        }
 
         function recalculateBoardBounds() {
             const pad = 40;
