@@ -329,8 +329,13 @@ function check(o){
  if(!Array.isArray(o.logs)||!Array.isArray(o.habits)||!o.logs.every(x=>valid(x.day)&&typeof x.text==='string'&&[0,1,2].includes(x.kind)&&typeof x.done==='boolean')||!o.habits.every(h=>typeof h.name==='string'&&Array.isArray(h.days)&&h.days.every(valid)))throw Error()
  return normalize(o)
 }
-try{let s=localStorage.getItem(storeKey);if(s)db=check(JSON.parse(s))}catch{notice.textContent='저장된 자료를 읽을 수 없습니다. 백업을 확인하세요.'}
-function save(){try{localStorage.setItem(storeKey,JSON.stringify(db));notice.textContent=''}catch{notice.textContent='저장 실패 · 창을 닫기 전에 백업하세요.'}render()}
+try{let s=localStorage.getItem(storeKey);if(s)db=check(JSON.parse(s))}catch{document.getElementById('notice').textContent='저장된 자료를 읽을 수 없습니다. 백업을 확인하세요.'}
+function save(){
+ const previous=Date.parse(db.updatedAt)||0
+ db.updatedAt=new Date(Math.max(Date.now(),previous+1)).toISOString()
+ try{localStorage.setItem(storeKey,JSON.stringify(db));notice.textContent=''}catch{notice.textContent='저장 실패 · 창을 닫기 전에 백업하세요.'}
+ render()
+}
 function el(parent,tag,text,cls='',fn){
  let e=document.createElement(tag);e.textContent=text;e.className=cls;if(fn)e.onclick=fn;parent.append(e);return e
 }
@@ -619,17 +624,20 @@ function configureSync(){
 async function syncJournal(){
  const cfg=readSyncConfig()
  if(!cfg.url||!cfg.token){configureSync();return}
- const button=$('syncButton');button.disabled=true;notice.textContent='GAS에 동기화 중…'
+ const button=$('syncButton');button.disabled=true
  try{
-   const response=await fetch(cfg.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'write',token:cfg.token,data:db})})
+   notice.textContent='서버와 기록 시각을 비교하는 중…'
+   const response=await fetch(cfg.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'sync',token:cfg.token,data:db})})
    if(!response.ok)throw Error('HTTP '+response.status)
    const result=await response.json()
-   if(!result.ok)throw Error(result.error||'GAS 저장 실패')
-   const verify=await fetch(cfg.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'read',token:cfg.token})})
-   if(!verify.ok)throw Error('저장 확인 요청 HTTP '+verify.status)
-   const checked=await verify.json()
-   if(!checked.ok||JSON.stringify(checked.data)!==JSON.stringify(db))throw Error(checked.error||'클라우드 저장본 확인 실패')
-   notice.textContent='동기화 완료 · '+new Date().toLocaleString('ko-KR')
+   if(!result.ok)throw Error(result.error||'GAS 동기화 실패')
+   if(!result.data||!result.updatedAt)throw Error('서버 동기화 응답에 기록 또는 기준 시각이 없습니다.')
+   db=normalize(result.data)
+   db.updatedAt=result.updatedAt
+   localStorage.setItem(storeKey,JSON.stringify(db))
+   render()
+   const message=result.decision==='uploaded'?'이 기기의 최신 기록을 서버에 반영했습니다.':result.decision==='unchanged'?'서버와 이 기기의 기록이 같습니다.':'서버의 최신 기록을 가져왔습니다.'
+   notice.textContent=message+' · '+new Date(result.updatedAt).toLocaleString('ko-KR')
  }catch(error){notice.textContent='동기화 실패 · '+error.message+' (GAS 배포 권한과 URL을 확인하세요.)'}
  finally{button.disabled=false}
 }
