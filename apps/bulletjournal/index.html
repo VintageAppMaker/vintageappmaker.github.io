@@ -335,7 +335,7 @@ function el(parent,tag,text,cls='',fn){
  let e=document.createElement(tag);e.textContent=text;e.className=cls;if(fn)e.onclick=fn;parent.append(e);return e
 }
 const $=id=>document.getElementById(id)
-const query=$('query'),items=$('items'),bar=$('bar'),count=$('count')
+const query=$('query'),items=$('items'),bar=$('bar'),count=$('count'),notice=$('notice')
 const today=()=>key(new Date())
 function uid(){return Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)}
 const names=['일간','월간','미래','컬렉션','색인','회고']
@@ -922,4 +922,5 @@ if('serviceWorker' in navigator && (location.protocol==='https:' || location.hos
   window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))
 }
 </script></body></html>
+
 
