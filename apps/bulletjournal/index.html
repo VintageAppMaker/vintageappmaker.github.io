@@ -244,7 +244,7 @@ header{padding-bottom:6px}
 #page #sub .action{min-height:38px}
 @media(max-width:400px){#sections{display:grid;grid-template-columns:repeat(3,1fr)}#sections button{border-radius:5px;padding:6px}#editor .end{position:static}#page #sub button{font-size:16px}}
 </style></head><body>
-<header><b>하루 한 줄</b><button id="jumpToPlanner" class=jump onclick="planner.scrollIntoView()">달력</button><button id="goToday" onclick="go(key(new Date))" class=soft>오늘</button><button id="backupData" onclick="backup()">백업</button><button id="restoreData" onclick="file.click()">복원</button><button id="exportBook" onclick="exportHTML()" title="전체 기록을 읽기 전용 파일로 저장">HTML 내보내기</button><button id="openResetButton" type="button" onclick="openReset()">초기화</button><input hidden type=file id=file accept=".json"></header>
+<header><b>하루 한 줄</b><button id="jumpToPlanner" class=jump onclick="planner.scrollIntoView()">달력</button><button id="goToday" onclick="go(key(new Date))" class=soft>오늘</button><button id="syncButton" onclick="syncJournal()">동기화</button><button id="syncSettingsButton" onclick="configureSync()">GAS 설정</button><button id="backupData" onclick="backup()">백업</button><button id="restoreData" onclick="file.click()">복원</button><button id="exportBook" onclick="exportHTML()" title="전체 기록을 읽기 전용 파일로 저장">HTML 내보내기</button><button id="openResetButton" type="button" onclick="openReset()">초기화</button><input hidden type=file id=file accept=".json"></header>
 <div id="tools">
 <div role="group" aria-label="필기구">
 <button data-pen="ball"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21l2-6L17 3l4 4L9 19zM5 15l4 4M14 6l4 4m-2-8L9 9"/></svg>볼펜</button>
@@ -558,11 +558,16 @@ function row(x){
    if(pending(x))press(r,'',()=>edit(x,true),'icon ic-forward').setAttribute('aria-label','이월 또는 예약')
  }
 }
+function searchableText(x){
+ const values=[x.text,x.topic&&'#'+x.topic,period(x),x.reflection&&x.reflection+' 회고',x.signal&&signals[x.signal],x.scope,x.action,x.target,x.completed,x.created,x.modified,x.time,x.writtenTime]
+ for(const h of x.history||[])values.push(h.text,h.topic&&'#'+h.topic,period(h),h.action,h.target)
+ return values.filter(Boolean).join(' ').toLocaleLowerCase()
+}
 function list(){
  items.replaceChildren()
  const m=day.slice(0,7),q=query.value.trim().toLowerCase()
  const due=x=>x.scope==='future'&&x.period&&x.period.slice(0,7)<=m
- let rows=mode?db.logs.filter(x=>mode===1?pending(x):mode===2?x.star:[x.text,x.topic&&'#'+x.topic,period(x),x.reflection&&x.reflection+' 회고'].filter(Boolean).join(' ').toLowerCase().includes(q)):
+ let rows=mode?expanded().filter(x=>mode===1?pending(x):mode===2?x.star:searchableText(x).includes(q)):
  expanded().filter(x=>{
    if(view===0)return x.scope==='daily'&&x.day===day||x.scope==='future'&&x.period===day&&!x.past
    if(view===1)return ['daily','monthly'].includes(x.scope)&&period(x).startsWith(m)||!x.past&&due(x)&&!x.cancelled&&!x.done
@@ -596,6 +601,35 @@ function list(){
    }
  }
  if(!rows.length)el(items,'div',mode?['','미완료 항목이 없습니다.','별표로 중요한 기록을 모으세요.','검색 결과가 없습니다.'][mode]:hints[view],'empty')
+}
+const syncConfigKey='haru.gas-sync.v1'
+function readSyncConfig(){try{const value=JSON.parse(localStorage.getItem(syncConfigKey)||'{}');return value&&typeof value==='object'?value:{}}catch{return {}}}
+function configureSync(){
+ const saved=readSyncConfig(),url=prompt('GAS 웹 앱 URL (/exec)',saved.url||'')
+ if(url===null)return
+ const clean=url.trim()
+ if(clean&&!/^https:\/\/script\.google\.com\/macros\/s\/[^\s]+\/exec(?:\?[^\s]*)?$/.test(clean))return alert('https://script.google.com/macros/s/.../exec 형식의 URL을 입력하세요.')
+ const token=prompt('GAS Script Properties에 설정한 공유 키',saved.token||'')
+ if(token===null)return
+ try{if(clean)localStorage.setItem(syncConfigKey,JSON.stringify({url:clean,token:token.trim()}));else localStorage.removeItem(syncConfigKey);notice.textContent=clean?'GAS 연동 설정을 저장했습니다.':'GAS 연동 설정을 지웠습니다.'}
+ catch{alert('브라우저에 설정을 저장하지 못했습니다.')}
+}
+async function syncJournal(){
+ const cfg=readSyncConfig()
+ if(!cfg.url||!cfg.token){configureSync();return}
+ const button=$('syncButton');button.disabled=true;notice.textContent='GAS에 동기화 중…'
+ try{
+   const response=await fetch(cfg.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'write',token:cfg.token,data:db})})
+   if(!response.ok)throw Error('HTTP '+response.status)
+   const result=await response.json()
+   if(!result.ok)throw Error(result.error||'GAS 저장 실패')
+   const verify=await fetch(cfg.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'read',token:cfg.token})})
+   if(!verify.ok)throw Error('저장 확인 요청 HTTP '+verify.status)
+   const checked=await verify.json()
+   if(!checked.ok||JSON.stringify(checked.data)!==JSON.stringify(db))throw Error(checked.error||'클라우드 저장본 확인 실패')
+   notice.textContent='동기화 완료 · '+new Date().toLocaleString('ko-KR')
+ }catch(error){notice.textContent='동기화 실패 · '+error.message+' (GAS 배포 권한과 URL을 확인하세요.)'}
+ finally{button.disabled=false}
 }
 function baseLog(text,k){
  return {id:uid(),day,scope:'daily',created:today(),writtenTime:new Date().toTimeString().slice(0,5),text,kind:k,done:false,history:[]}
@@ -842,7 +876,8 @@ function resetJournal(){
  location.reload()
 }
 function backup(){
- let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download='journal-'+key(new Date)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+ const now=new Date(),stamp=key(now)+'_'+pad(now.getHours())+'-'+pad(now.getMinutes())+'-'+pad(now.getSeconds())
+ let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download=stamp+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
 }
 file.onchange=async()=>{try{let data=check(JSON.parse(await file.files[0].text()));if(confirm('현재 자료를 백업 파일로 교체할까요?')){db=data;collection="";choose(0);save()}}catch{alert('백업 파일을 확인하세요.')}file.value=''}
 render()
