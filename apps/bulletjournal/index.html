@@ -895,10 +895,10 @@ file.onchange=async()=>{try{
    const validStamp=value=>typeof value==='string'&&Number.isFinite(Date.parse(value))
    const needsSyncStamp=!validStamp(data.updatedAt)||!validStamp(data.syncBaseAt)
    if(needsSyncStamp){
-     const priorBase=validStamp(db.syncBaseAt)?Date.parse(db.syncBaseAt):0
-     const latest=Math.max(Date.now(),priorBase,validStamp(data.updatedAt)?Date.parse(data.updatedAt):0,validStamp(data.syncBaseAt)?Date.parse(data.syncBaseAt):0)+1
+     const priorBase=validStamp(db.syncBaseAt)?db.syncBaseAt:validStamp(data.syncBaseAt)?data.syncBaseAt:''
+     const latest=Math.max(Date.now(),priorBase?Date.parse(priorBase):0,validStamp(data.updatedAt)?Date.parse(data.updatedAt):0)+1
      data.updatedAt=new Date(latest).toISOString()
-     data.syncBaseAt=priorBase?db.syncBaseAt:data.updatedAt
+     data.syncBaseAt=priorBase||data.updatedAt
    }
    db=data;collection="";choose(0);save()
    if(needsSyncStamp)notice.textContent='구버전 JSON에 동기화 기준 시각을 추가했습니다.'
