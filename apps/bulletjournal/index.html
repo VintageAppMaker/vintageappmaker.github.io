@@ -285,7 +285,7 @@ header{padding-bottom:6px}
 <div class=row><b><h2>기록장</h2></b><small id=count></small><progress id=bar></progress></div>
 <nav id=tabs></nav><div id="sub"></div>
 <form id=add><select id=kind aria-label="기록 유형"><option>할 일</option><option>일정</option><option>메모</option></select><input id=entry placeholder="한 줄 기록하기" required autocomplete=off><button class="on icon ic-plus" aria-label="추가"></button></form>
-<input id=query placeholder="전체 기록 검색 · #태그" oninput="list()">
+<input id=query placeholder="전체 기록 검색 · #태그">
 <div id=items></div>
 </article>
 <aside id=planner><div class=caption>Monthly log</div><div class=row><button onclick="month(-1)" aria-label="지난달" class="icon ic-back"></button><b id=ym style="text-align:center"></b><button onclick="month(1)" aria-label="다음달" class="icon ic-forward"></button></div><div id=calendar class=cal></div><details id="monthLine"><summary>한 달 한 줄 달력</summary><div id="agenda"></div></details><hr><p class=caption>Habit tracker</p>
@@ -335,6 +335,7 @@ function el(parent,tag,text,cls='',fn){
  let e=document.createElement(tag);e.textContent=text;e.className=cls;if(fn)e.onclick=fn;parent.append(e);return e
 }
 const $=id=>document.getElementById(id)
+const query=$('query'),items=$('items'),bar=$('bar'),count=$('count')
 const today=()=>key(new Date())
 function uid(){return Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)}
 const names=['일간','월간','미래','컬렉션','색인','회고']
@@ -602,6 +603,7 @@ function list(){
  }
  if(!rows.length)el(items,'div',mode?['','미완료 항목이 없습니다.','별표로 중요한 기록을 모으세요.','검색 결과가 없습니다.'][mode]:hints[view],'empty')
 }
+query.addEventListener('input',list)
 const syncConfigKey='haru.gas-sync.v1'
 function readSyncConfig(){try{const value=JSON.parse(localStorage.getItem(syncConfigKey)||'{}');return value&&typeof value==='object'?value:{}}catch{return {}}}
 function configureSync(){
