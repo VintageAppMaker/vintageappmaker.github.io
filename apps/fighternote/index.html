@@ -265,7 +265,7 @@ t.rows.forEach((r,j)=>{
  menuAction('내어쓰기',()=>shift(-1),!t.levels[j]);
  menuAction('들여쓰기',()=>shift(1),!j||t.levels[j]>t.levels[j-1]);
  if(j>0)menuAction('삭제',()=>{if(confirm('이 행을 삭제할까요?')){t.rows.splice(j,1);t.levels.splice(j,1);t.rowDescriptions.splice(j,1);commit()}},false,'remove');
- menuAction('＋ 행 추가',()=>edit(t,t.rows.length,true));
+ menuAction('＋ 행 추가',()=>edit(t,j+1,true));
 });
 btn(a,'＋ 행 추가',()=>edit(t,t.rows.length,true),'add');
 })}
