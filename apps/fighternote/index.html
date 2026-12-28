@@ -51,6 +51,7 @@ article.flow .md-toggle{clear:both}
 #profiles{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 5px}
 #profiles select{flex:1 1 150px;min-width:0;background:white;color:inherit;font:inherit;border:1px solid #ccc;border-radius:7px;padding:8px}
 #profiles button:not(.hot){border:1px solid #ccc}
+#tableColors{display:flex;gap:14px;margin:12px 0}#tableColors label{display:flex;align-items:center;gap:7px}#tableColors input{width:42px;height:36px;padding:2px;border:1px solid #bbb;border-radius:6px}
 @media(max-width:560px){#profiles select{flex-basis:100%}#profiles button{flex:1 0 42%;padding:4px}}
 </style>
 <div id=profiles><select id=roster aria-label="저장된 캐릭터 불러오기"></select><button id=fresh>＋ 새 캐릭터</button><button class=hot id=store>정보저장</button><button id=out>JSON 내보내기</button><button id=load>JSON 가져오기</button><input hidden type=file id=backup accept=".json,application/json"></div>
@@ -59,7 +60,7 @@ article.flow .md-toggle{clear:both}
 <div class=line><h2>커맨드 운영</h2><button class=hot id=newTable>＋ 표 추가</button></div>
 <div class=copy-keys aria-label="복사할 수 있는 방향키와 버튼 기호">↖ ↑ ↗ P K G ← → ↙ ↓ ↘</div>
 <small>⠿ 제목 손잡이로 표 이동 · 행 손잡이로 행 이동 · 커맨드를 눌러 수정</small><main style="margin-top:12px"></main><small>　+ 동시 입력　, 다음 입력</small>
-<dialog aria-labelledby=heading><div class=line><h3 id=heading></h3><button id=cancel>취소</button></div><input id=titleBox placeholder="표 이름" aria-label="표 이름" style="display:none"><div id=pad><div id=preview></div><label id=rowDescriptionLabel>행 설명<textarea id=rowDescription rows=2 placeholder="행 설명 입력"></textarea></label><div class=line><button id=left>◀</button><button id=right>▶</button><div class=grow></div><button id=clearAll>전체 지우기</button><button id=back>⌫</button></div><div id=keys></div></div><button id=save class=hot>저장</button></dialog>
+<dialog aria-labelledby=heading><div class=line><h3 id=heading></h3><button id=cancel>취소</button></div><input id=titleBox placeholder="표 이름" aria-label="표 이름" style="display:none"><div id=tableColors hidden><label>배경색<input id=tableBg type=color value="#ffffff"></label><label>글자색<input id=tableFg type=color value="#191a20"></label></div><div id=pad><div id=preview></div><label id=rowDescriptionLabel>행 설명<textarea id=rowDescription rows=2 placeholder="행 설명 입력"></textarea></label><div class=line><button id=left>◀</button><button id=right>▶</button><div class=grow></div><button id=clearAll>전체 지우기</button><button id=back>⌫</button></div><div id=keys></div></div><button id=save class=hot>저장</button></dialog>
 <script src="https://cdn.jsdelivr.net/npm/markdown-it@14.4.1/dist/markdown-it.min.js"></script>
 <script id=seed type=application/json>{"id":"base","name":"","desc":"","pic":"","tables":[{"name":"기본기 #1","rows":["→→P+K,P","→P,↗K"]}]}</script>
 <script>
@@ -241,7 +242,9 @@ if(data.tables.length>1){
  };
  drag(handle,m,null,i)
 }
-btn(n,'이름 수정',()=>edit(t));btn(n,'표 삭제',()=>{if(confirm('표와 모든 행을 삭제할까요?')){data.tables.splice(i,1);commit()}},'remove');
+btn(n,'수정',()=>edit(t));btn(n,'표 삭제',()=>{if(confirm('표와 모든 행을 삭제할까요?')){data.tables.splice(i,1);commit()}},'remove');
+const bg=/^#[0-9a-f]{6}$/i.test(t.bgColor)?t.bgColor:'#ffffff',fg=/^#[0-9a-f]{6}$/i.test(t.textColor)?t.textColor:'#191a20';
+a.style.backgroundColor=bg;a.style.color=fg;n.style.backgroundColor=bg;n.style.color=fg;
 const note=document.createElement('textarea');
 note.className='table-note';note.rows=1;note.placeholder='표 설명 입력';
 note.setAttribute('aria-label',t.name+' 설명');
@@ -253,7 +256,7 @@ t.rows.forEach((r,j)=>{
  let l=document.createElement('div');l.className='line row';a.append(l);
  l.addEventListener('click',()=>selectedRows.set(t,j));
  let num=document.createElement('span');num.className='num';num.textContent=labels[j];l.append(num);
- l.style.setProperty('--offset',Math.min(4,t.levels[j])*2+'ch');l.style.setProperty('--scale',Math.pow(.8,t.levels[j]));l.style.setProperty('--desc-scale',Math.pow(.8,Math.min(t.levels[j],1)));if(t.levels[j]===0)l.classList.add('top-level');else if(t.levels[j]===1)l.classList.add('level-two');else if(t.levels[j]===2)l.classList.add('level-three');
+ l.style.setProperty('--offset',Math.min(4,t.levels[j])*2+'ch');l.style.setProperty('--scale',Math.pow(.8,t.levels[j]));l.style.setProperty('--desc-scale',Math.pow(.8,Math.min(t.levels[j],1)));l.style.backgroundColor=bg;l.style.color=fg;if(t.levels[j]===0)l.classList.add('top-level');else if(t.levels[j]===1)l.classList.add('level-two');else if(t.levels[j]===2)l.classList.add('level-three');
  let h=btn(l,'⠿',()=>{},'grip');h.title='드래그 또는 위아래 방향키로 이동';
  h.onkeydown=e=>{if(['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();let up=e.key==='ArrowUp';if(up?j>0:j<t.rows.length-1){move(t,j,up?j-1:j+2);commit();document.querySelectorAll('section')[i].querySelectorAll('.grip')[up?j-1:j+1].focus()}}};
  drag(h,a,t,j);
@@ -269,17 +272,17 @@ t.rows.forEach((r,j)=>{
 });
 btn(a,'＋ 행 추가',()=>edit(t,t.rows.length,true),'add');
 })}
-function commit(){persist();draw()}
+function commit(){const y=window.scrollY;persist();draw();window.scrollTo(0,y)}
 let seq='',pos=0;
 function show(){V.replaceChildren(seq.slice(0,pos),document.createElement('i'),seq.slice(pos));V.scrollLeft=V.children[0].offsetLeft-V.clientWidth/2;S.disabled=!seq}
 const selectedRows=new WeakMap();
 function edit(t,j,adding=false){
 let row=j!==undefined;
 $('#heading').textContent=row?(j<t.rows.length?'커맨드 수정':'커맨드 추가'):(t?'표 이름 수정':'표 추가');
-$('#pad').hidden=!row;T.style.display=row?'none':'block';T.value=row?'':t?.name||'기본기 #'+(data.tables.length+1);
+$('#pad').hidden=!row;$('#tableColors').hidden=row;T.style.display=row?'none':'block';T.value=row?'':t?.name||'기본기 #'+(data.tables.length+1);$('#tableBg').value=t?.bgColor||'#ffffff';$('#tableFg').value=t?.textColor||'#191a20';
 S.disabled=false;D.showModal();
 $('#rowDescription').hidden=!row;$('#rowDescriptionLabel').hidden=!row;if(row){if(!adding)selectedRows.set(t,j);seq=adding?'':t.rows[j]||'';pos=seq.length;$('#rowDescription').value=adding?'':t.rowDescriptions?.[j]||'';show()}else T.select();
-S.onclick=()=>{if(row){if(!seq)return;t.rowDescriptions=t.rowDescriptions||t.rows.map(()=> '');if(adding){let level=t.levels[j-1]??0;t.rows.splice(j,0,seq);t.levels.splice(j,0,level);t.rowDescriptions.splice(j,0,$('#rowDescription').value.trim());selectedRows.set(t,j)}else{t.rows[j]=seq;t.rowDescriptions[j]=$('#rowDescription').value.trim()}}else{let name=T.value.trim();if(!name)return T.focus();if(t)t.name=name;else data.tables.push({name,description:'',rows:[''],levels:[0],rowDescriptions:['']})}D.close();commit()}}
+S.onclick=()=>{if(row){if(!seq)return;t.rowDescriptions=t.rowDescriptions||t.rows.map(()=> '');if(adding){let level=t.levels[j-1]??0;t.rows.splice(j,0,seq);t.levels.splice(j,0,level);t.rowDescriptions.splice(j,0,$('#rowDescription').value.trim());selectedRows.set(t,j)}else{t.rows[j]=seq;t.rowDescriptions[j]=$('#rowDescription').value.trim()}}else{let name=T.value.trim();if(!name)return T.focus();if(t){t.name=name;t.bgColor=$('#tableBg').value;t.textColor=$('#tableFg').value}else data.tables.push({name,description:'',bgColor:$('#tableBg').value,textColor:$('#tableFg').value,rows:[''],levels:[0],rowDescriptions:['']})}D.close();commit()}}
 $('#newTable').onclick=()=>edit();$('#cancel').onclick=()=>D.close();
 for(let c of '↖↑↗PK← →G+↙↓↘, '){let b=btn($('#keys'),c,()=>{seq=seq.slice(0,pos)+c+seq.slice(pos);pos++;show()},c===' '?'blank':'PKG'.includes(c)?'act':'+,'.includes(c)?'sign':'');b.disabled=c===' '}
 $('#left').onclick=()=>{if(pos)pos--;show()};$('#right').onclick=()=>{if(pos<seq.length)pos++;show()};
