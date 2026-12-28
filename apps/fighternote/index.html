@@ -1,7 +1,7 @@
 <!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><meta name=theme-color content="#ffda61"><link rel=manifest href="manifest.webmanifest"><link rel=icon href="icon.svg" type="image/svg+xml"><title>격투 노트 | 캐릭터 운영 매뉴얼</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:800px;padding:24px 4% 80px;background:#f6f5ef;color:#191a20;font:15px/1.5 system-ui,sans-serif}header,nav,.line{display:flex;align-items:center;gap:6px}header{border-bottom:3px solid;padding-bottom:14px}strong{font:italic 900 21px Arial;letter-spacing:-1px}strong:before{content:'/// ';color:#db4625}small{color:#63636a}button,input,textarea{font:inherit;color:inherit;border:0;background:transparent;min-width:0}button{font-size:14px;font-weight:650;cursor:pointer;min-height:42px;padding:6px 10px;border-radius:7px;touch-action:manipulation}button:hover{background:#0001}button:active{transform:translateY(2px)}.dark,.dark:hover{background:#202127;color:white}.hot,.hot:hover{background:#c83e1c;color:white}button:disabled{opacity:.4}.grow,strong,h2,h3{flex:1;min-width:0;overflow-wrap:anywhere}article{display:grid;grid-template-columns:30% 1fr;gap:18px;margin:24px 0 32px}#pic{width:100%;height:165px;background:repeating-linear-gradient(135deg,#ebeae3 0 6px,#e4e3dd 6px 7px);border:1px dashed #999;padding:0;overflow:hidden}img{width:100%;height:100%;object-fit:contain;display:block}input,textarea{width:100%;display:block;border-bottom:1px solid #bbb;padding:6px 0;font-size:16px}input{font-size:clamp(20px,4vw,30px);font-weight:800}textarea{resize:vertical;height:85px}label{font-size:12px;font-weight:bold;color:#666}h2{font-size:20px}section{background:white;border:2px solid;margin-bottom:20px;box-shadow:3px 3px #222}nav{padding:5px 8px 5px 15px;background:#ffda61;border-bottom:2px solid}h3{margin:5px 0;font-size:19px}.row{border-bottom:1px solid #aaa;padding:5px 6px}.cmd,#preview,#keys button{font:bold 25px Arial,sans-serif}.cmd{text-align:left;overflow-wrap:anywhere;min-height:55px}.add{width:100%;color:#555}.remove{color:#97311e}dialog{width:min(100%,560px);max-width:100%;max-height:96dvh;border:none;margin:auto auto 0;border-radius:20px 20px 0 0;padding:14px 16px calc(18px + env(safe-area-inset-bottom));color:inherit}dialog::backdrop{background:#12121bc2}dialog:before{content:'';display:block;background:#ccc;width:42px;height:4px;border-radius:4px;margin:0 auto 10px}#preview{white-space:nowrap;overflow:auto;background:#f4f3ef;padding:15px;border-radius:8px;margin:12px 0}i{display:inline-block;height:28px;vertical-align:middle;border-left:3px solid #df421e}#keys{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:12px 0}#keys button{background:#eeeef1;height:clamp(46px,8vh,67px);box-shadow:0 2px #bbb}#keys .act{background:#24252b;color:white}#keys .sign{background:#ffda61}#keys .blank{visibility:hidden}#save{width:100%;margin-top:8px}#status{display:block;text-align:right;margin-top:6px}#titleBox{margin:14px 0}body:has(dialog[open]){overflow:hidden}@media(max-width:480px){strong{font-size:17px}button{padding:6px 8px}.cmd{font-size:22px}article{gap:12px}}
-.grip{touch-action:none;user-select:none;cursor:grab;font-size:21px;color:#686869;padding:4px;width:34px}.num{font:bold 14px monospace;color:#9d341c;min-width:22px;margin-left:var(--offset)}.row{gap:3px}.row .cmd{padding:5px}.tools{display:flex}.tools button{padding:4px 7px}.moving{background:#fff1bc}.before{box-shadow:inset 0 3px #d43b12}.after{box-shadow:inset 0 -3px #d43b12}.row{break-inside:avoid}nav{break-after:avoid}
+.grip{touch-action:none;user-select:none;cursor:grab;font-size:21px;color:#686869;padding:4px;width:34px}.num{display:none}.row{font-size:calc(25px * var(--scale,1));margin-left:var(--offset,0)}.row.top-level{font-weight:700;background:#666;color:#fff}.row.level-two{background:#bbb}.row.level-three{background:#eee}.row .cmd{font-size:inherit}.rowdesc{font-size:calc(12.5px * var(--desc-scale,1));font-style:italic;line-height:1.4;align-self:center;white-space:pre-wrap;overflow-wrap:anywhere}.row{gap:3px}.row .cmd{padding:5px}.tools{display:flex}.tools button{padding:4px 7px}.moving{background:#fff1bc}.before{box-shadow:inset 0 3px #d43b12}.after{box-shadow:inset 0 -3px #d43b12}.row{break-inside:avoid}nav{break-after:avoid}
 @media(max-width:520px){.row:has(.tools){display:grid;grid-template-columns:auto 34px 1fr}.tools{grid-column:2/4;justify-content:flex-end}.tools button{min-height:34px;padding:3px 10px}.row .cmd{text-align:left}}
 .table-note{margin:0;padding:9px 14px;background:#f3f4f5;color:#595e65;font:14px/1.55 system-ui,sans-serif;border-bottom:1px solid #d6d8db;white-space:pre-wrap;overflow-wrap:anywhere}
 textarea.table-note{height:41px;min-height:41px;resize:vertical}
@@ -56,7 +56,7 @@ article.flow .md-toggle{clear:both}
 <article><div class=portrait><button id=pic>＋<br>이미지 첨부</button><input type=file accept="image/*" id=file style="display:none"><button id=erase hidden>이미지 삭제</button></div><div style="min-width:0"><label>캐릭터 이름<input id=fighter placeholder="이름 입력"></label><label>캐릭터 설명<textarea id=desc placeholder="전투 스타일과 운영 팁을 기록하세요."></textarea></label></div></article>
 <div class=line><h2>커맨드 운영</h2><button class=hot id=newTable>＋ 표 추가</button></div>
 <small>⠿ 제목 손잡이로 표 이동 · 행 손잡이로 행 이동 · 커맨드를 눌러 수정</small><main style="margin-top:12px"></main><small>　+ 동시 입력　, 다음 입력</small>
-<dialog aria-labelledby=heading><div class=line><h3 id=heading></h3><button id=cancel>취소</button></div><input id=titleBox placeholder="표 이름" aria-label="표 이름" style="display:none"><div id=pad><div id=preview></div><div class=line><button id=left>◀</button><button id=right>▶</button><div class=grow></div><button id=clearAll>전체 지우기</button><button id=back>⌫</button></div><div id=keys></div></div><button id=save class=hot>저장</button></dialog>
+<dialog aria-labelledby=heading><div class=line><h3 id=heading></h3><button id=cancel>취소</button></div><input id=titleBox placeholder="표 이름" aria-label="표 이름" style="display:none"><div id=pad><div id=preview></div><label id=rowDescriptionLabel>행 설명<textarea id=rowDescription rows=2 placeholder="행 설명 입력"></textarea></label><div class=line><button id=left>◀</button><button id=right>▶</button><div class=grow></div><button id=clearAll>전체 지우기</button><button id=back>⌫</button></div><div id=keys></div></div><button id=save class=hot>저장</button></dialog>
 <script>/*Copyright (c) 2014 Vitaly Puzrin, Alex Kocharin.
 
 Permission is hereby granted, free of charge, to any person
@@ -156,7 +156,7 @@ $('#backup').onchange=async e=>{
      (x.pic&&!/^data:image\/(webp|jpeg|png);base64,[a-z0-9+/]+=*$/i.test(x.pic))||
      !Array.isArray(x.tables))throw Error();
    for(const t of x.tables){
-    if((t.description!==undefined&&!str(t.description))||!str(t.name)||!Array.isArray(t.rows)||!t.rows.every(str)||
+    if((t.description!==undefined&&!str(t.description))||!str(t.name)||!Array.isArray(t.rows)||!t.rows.every(str)||(t.rowDescriptions!==undefined&&(!Array.isArray(t.rowDescriptions)||!t.rowDescriptions.every(str)))||
       (t.levels!==undefined&&(!Array.isArray(t.levels)||!t.levels.every(n=>Number.isSafeInteger(n)&&n>=0))))throw Error();
     numbers(t)
    }
@@ -185,7 +185,12 @@ function numbers(t){
 function move(t,j,k){
  if(k===j||k===j+1)return;
  if(k>j)k--;
- for(let list of [t.rows,t.levels])list.splice(k,0,list.splice(j,1)[0]);
+ const depth=t.levels[j],end=(()=>{let n=j+1;while(n<t.rows.length&&t.levels[n]>depth)n++;return n})();
+ const block={rows:t.rows.splice(j,end-j),levels:t.levels.splice(j,end-j),descriptions:t.rowDescriptions?.splice(j,end-j)};
+ const newDepth=k? t.levels[k-1]||0:0,delta=newDepth-depth;
+ block.levels=block.levels.map(level=>Math.max(0,level+delta));
+ t.rows.splice(k,0,...block.rows);t.levels.splice(k,0,...block.levels);if(block.descriptions)t.rowDescriptions.splice(k,0,...block.descriptions);
+ if(selectedRows.has(t)){let selected=selectedRows.get(t),size=end-j;if(selected>=j&&selected<end)selectedRows.set(t,k+selected-j);else{if(selected>=end)selected-=size;if(selected>=k)selected+=size;selectedRows.set(t,selected)}}
  numbers(t)
 }
 function reorderTable(from,to){
@@ -266,32 +271,34 @@ note.setAttribute('aria-label',t.name+' 설명');
 note.value=t.description||'';a.append(note);
 const resizeNote=()=>{note.style.height='auto';note.style.height=(note.scrollHeight+1)+'px'};
 resizeNote();descriptionEditor(note,true);note.oninput=()=>{t.description=note.value;resizeNote();persist()};
-let labels=numbers(t);
+let labels=numbers(t);t.rowDescriptions=t.rowDescriptions||t.rows.map(()=>'');
 t.rows.forEach((r,j)=>{
  let l=document.createElement('div');l.className='line row';a.append(l);
+ l.addEventListener('click',()=>selectedRows.set(t,j));
  let num=document.createElement('span');num.className='num';num.textContent=labels[j];l.append(num);
- l.style.setProperty('--offset',Math.min(4,t.levels[j])*12+'px');
+ l.style.setProperty('--offset',Math.min(4,t.levels[j])*4+'ch');l.style.setProperty('--scale',Math.pow(.8,t.levels[j]));l.style.setProperty('--desc-scale',Math.pow(.8,Math.min(t.levels[j],1)));if(t.levels[j]===0)l.classList.add('top-level');else if(t.levels[j]===1)l.classList.add('level-two');else if(t.levels[j]===2)l.classList.add('level-three');
  let h=btn(l,'⠿',()=>{},'grip');h.title='드래그 또는 위아래 방향키로 이동';
  h.onkeydown=e=>{if(['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();let up=e.key==='ArrowUp';if(up?j>0:j<t.rows.length-1){move(t,j,up?j-1:j+2);commit();document.querySelectorAll('section')[i].querySelectorAll('.grip')[up?j-1:j+1].focus()}}};
  drag(h,a,t,j);
- btn(l,r.replaceAll(',',', '),()=>edit(t,j),'grow cmd');
+ btn(l,r.replaceAll(',',', '),()=>edit(t,j),'grow cmd');if(t.rowDescriptions[j]){let rd=document.createElement('span');rd.className='rowdesc';rd.textContent=t.rowDescriptions[j];l.append(rd)}
  let u=document.createElement('div');u.className='tools';l.append(u);
  function shift(delta){let d=t.levels[j];for(let k=j;k<t.rows.length&&(k===j||t.levels[k]>d);k++)t.levels[k]+=delta;commit()}
  btn(u,'내어쓰기',()=>shift(-1)).disabled=!t.levels[j];
  btn(u,'들여쓰기',()=>shift(1)).disabled=!j||t.levels[j]>t.levels[j-1];
- btn(u,'삭제',()=>{if(confirm('이 행을 삭제할까요?')){t.rows.splice(j,1);t.levels.splice(j,1);commit()}},'remove')
+ btn(u,'삭제',()=>{if(confirm('이 행을 삭제할까요?')){t.rows.splice(j,1);t.levels.splice(j,1);t.rowDescriptions.splice(j,1);commit()}},'remove')
 });
-btn(a,'＋ 행 추가',()=>edit(t,t.rows.length),'add')})}
+btn(a,'＋ 행 추가',()=>{const at=selectedRows.has(t)?Math.min(t.rows.length,selectedRows.get(t)+1):t.rows.length;edit(t,at,true)},'add')})}
 function commit(){persist();draw()}
 let seq='',pos=0;
 function show(){V.replaceChildren(seq.slice(0,pos),document.createElement('i'),seq.slice(pos));V.scrollLeft=V.children[0].offsetLeft-V.clientWidth/2;S.disabled=!seq}
-function edit(t,j){
+const selectedRows=new WeakMap();
+function edit(t,j,adding=false){
 let row=j!==undefined;
 $('#heading').textContent=row?(j<t.rows.length?'커맨드 수정':'커맨드 추가'):(t?'표 이름 수정':'표 추가');
 $('#pad').hidden=!row;T.style.display=row?'none':'block';T.value=row?'':t?.name||'기본기 #'+(data.tables.length+1);
 S.disabled=false;D.showModal();
-if(row){seq=t.rows[j]||'';pos=seq.length;show()}else T.select();
-S.onclick=()=>{if(row){if(!seq)return;t.rows[j]=seq}else{let name=T.value.trim();if(!name)return T.focus();if(t)t.name=name;else data.tables.push({name,description:'',rows:[]})}D.close();commit()}}
+$('#rowDescription').hidden=!row;$('#rowDescriptionLabel').hidden=!row;if(row){if(!adding)selectedRows.set(t,j);seq=adding?'':t.rows[j]||'';pos=seq.length;$('#rowDescription').value=adding?'':t.rowDescriptions?.[j]||'';show()}else T.select();
+S.onclick=()=>{if(row){if(!seq)return;t.rowDescriptions=t.rowDescriptions||t.rows.map(()=> '');if(adding){let level=t.levels[j-1]??0;t.rows.splice(j,0,seq);t.levels.splice(j,0,level);t.rowDescriptions.splice(j,0,$('#rowDescription').value.trim());selectedRows.set(t,j)}else{t.rows[j]=seq;t.rowDescriptions[j]=$('#rowDescription').value.trim()}}else{let name=T.value.trim();if(!name)return T.focus();if(t)t.name=name;else data.tables.push({name,description:'',rows:[]})}D.close();commit()}}
 $('#newTable').onclick=()=>edit();$('#cancel').onclick=()=>D.close();
 for(let c of '↖↑↗PK← →G+↙↓↘, '){let b=btn($('#keys'),c,()=>{seq=seq.slice(0,pos)+c+seq.slice(pos);pos++;show()},c===' '?'blank':'PKG'.includes(c)?'act':'+,'.includes(c)?'sign':'');b.disabled=c===' '}
 $('#left').onclick=()=>{if(pos)pos--;show()};$('#right').onclick=()=>{if(pos<seq.length)pos++;show()};
